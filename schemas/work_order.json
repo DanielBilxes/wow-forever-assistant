@@ -1,0 +1,285 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Factory Work Order",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "work_order_id",
+        "factory_ref",
+        "nivel",
+        "norma_ref",
+        "objective",
+        "consumer",
+        "work_type",
+        "constraints",
+        "approvals_required_for",
+        "budget",
+        "question_budget"
+    ],
+    "properties": {
+        "work_order_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "factory_ref": {
+            "type": "string",
+            "minLength": 1
+        },
+        "nivel": {
+            "const": "T2"
+        },
+        "norma_ref": {
+            "type": "string",
+            "minLength": 1
+        },
+        "objective": {
+            "type": "string",
+            "minLength": 1
+        },
+        "consumer": {
+            "type": "string",
+            "minLength": 1
+        },
+        "work_type": {
+            "type": "string",
+            "minLength": 1
+        },
+        "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "include",
+                "exclude"
+            ],
+            "properties": {
+                "include": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "exclude": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "source_ref",
+                    "authority",
+                    "sha256"
+                ],
+                "properties": {
+                    "source_ref": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "authority": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "effective_date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "non_authoritative_sources": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1
+            }
+        },
+        "acceptance": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "criterion",
+                    "verification"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "criterion": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "verification": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "constraints": {
+            "type": "object",
+            "required": [
+                "runtime_network",
+                "allowed_tools",
+                "external_effects"
+            ],
+            "properties": {
+                "stack": {
+                    "type": "string"
+                },
+                "runtime_model": {
+                    "type": "string"
+                },
+                "clock": {
+                    "type": "string"
+                },
+                "runtime_network": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "allowed_tools": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "external_effects": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "additionalProperties": true
+        },
+        "product_budget_per_question": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "steps",
+                "latency_p95_s",
+                "cost_usd"
+            ],
+            "properties": {
+                "steps": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "latency_p95_s": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "cost_usd": {
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0
+                }
+            }
+        },
+        "approvals_required_for": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1
+            }
+        },
+        "budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "run"
+            ],
+            "properties": {
+                "run": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "turns",
+                        "tool_calls",
+                        "wall_clock_s",
+                        "cost_usd"
+                    ],
+                    "properties": {
+                        "turns": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "tool_calls": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "wall_clock_s": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "cost_usd": {
+                            "type": [
+                                "number",
+                                "null"
+                            ],
+                            "minimum": 0
+                        }
+                    }
+                }
+            }
+        },
+        "expected_artifacts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "string",
+                "minLength": 1
+            }
+        },
+        "question_budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "max_blocking_questions",
+                "max_rounds"
+            ],
+            "properties": {
+                "max_blocking_questions": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "max_rounds": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "scope"
+            ]
+        },
+        {
+            "required": [
+                "sources"
+            ]
+        }
+    ]
+}
