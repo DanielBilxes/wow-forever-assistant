@@ -1,0 +1,2 @@
+* text=auto eol=lf
+PROJECTS/*/INPUT/raw/** -text
