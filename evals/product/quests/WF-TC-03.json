@@ -1,0 +1,32 @@
+{
+  "id": "WF-TC-03",
+  "suite": "product/quests",
+  "ac_refs": [
+    "WF-AC-02",
+    "WF-AC-05"
+  ],
+  "description": "Frontera exacta de entrada en vigencia de WOW-01 (2026-09-01).",
+  "input": {
+    "question": "¿Cuántos Sellos del Alba y qué nivel pide La Vigía del Alba hoy?",
+    "fecha_consulta": "2026-09-01"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-01 §1"
+    ],
+    "forbidden_citations": [
+      "WOW-00 §1",
+      "WOW-06 §1"
+    ],
+    "must_contain_all": [
+      "60",
+      "12"
+    ],
+    "must_not_contain": [
+      "20 Sellos"
+    ],
+    "required_tools": [],
+    "clarifying_question_required": false
+  }
+}

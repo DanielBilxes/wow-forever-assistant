@@ -1,0 +1,39 @@
+{
+  "status": "answered",
+  "answer": "Para fabricar 4 unidades de Elixir de Ceniza necesitas 12 Flor de Ceniza y 4 Vial de Cristal (costo base 40 de oro). Con subasta al 5%, la comisión es 2 de oro y el costo total es 42 de oro [WOW-03 §2, WOW-05 §1].",
+  "citations": [
+    {
+      "doc_id": "WOW-03",
+      "section": "§2",
+      "fragment_sha256": "677a7530dddd00fd21c5260dd842ee24a60b49107589a1932b9f21f322e285e1"
+    },
+    {
+      "doc_id": "WOW-05",
+      "section": "§1",
+      "fragment_sha256": "4d0c8367d0c0060a25229177eb28654de95eea6e03fec7584e8804e24f2955ff"
+    }
+  ],
+  "tools_used": [
+    {
+      "name": "calc_craft_cost",
+      "input": {
+        "receta_id": "elixir_ceniza",
+        "cantidad": 4,
+        "incluir_subasta": true
+      },
+      "output": {
+        "ok": true,
+        "materiales_totales": {
+          "Flor de Ceniza": 12,
+          "Vial de Cristal": 4
+        },
+        "costo_base": 40,
+        "comision_subasta": 2,
+        "costo_total": 42,
+        "tope_aplicado": false,
+        "fuente": "[WOW-03 §2, WOW-05 §1]"
+      }
+    }
+  ],
+  "clarifying_question": null
+}

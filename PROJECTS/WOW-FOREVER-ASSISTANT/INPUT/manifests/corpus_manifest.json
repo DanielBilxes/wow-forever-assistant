@@ -1,0 +1,142 @@
+{
+  "manifest_version": "1.0",
+  "project_id": "WOW-FOREVER-ASSISTANT",
+  "corpus_patch": "1.1",
+  "expected_authoritative_docs": 6,
+  "expected_authoritative_sections": 15,
+  "documents": [
+    {
+      "doc_id": "WOW-00",
+      "title": "Guía General de Parche 1.0 (DEROGADO)",
+      "authoritative": true,
+      "authority": "Mesa de Diseño WoW Forever",
+      "status": "deprecated",
+      "effective_date": "2026-01-01",
+      "end_date": "2026-08-31",
+      "superseded_by": [
+        "WOW-01",
+        "WOW-05"
+      ],
+      "source_ref": "INPUT/raw/corpus/WOW-00.md",
+      "bytes": 416,
+      "sha256": "f08fbf7975935cc4a5dd11685d10c22f664e8f617e07d5aff9bc4ad61b96dafc",
+      "sections": [
+        "§1",
+        "§2"
+      ]
+    },
+    {
+      "doc_id": "WOW-01",
+      "title": "Misiones y Progresión (Parche 1.1)",
+      "authoritative": true,
+      "authority": "Mesa de Diseño WoW Forever",
+      "status": "active",
+      "effective_date": "2026-09-01",
+      "end_date": null,
+      "superseded_by": [],
+      "source_ref": "INPUT/raw/corpus/WOW-01.md",
+      "bytes": 506,
+      "sha256": "3da57651f18208124b3cc423110dd170fe59cea8f584846cd1abc61d324d978d",
+      "sections": [
+        "§1",
+        "§2",
+        "§3"
+      ]
+    },
+    {
+      "doc_id": "WOW-02",
+      "title": "Mazmorras y Bandas (Parche 1.1)",
+      "authoritative": true,
+      "authority": "Mesa de Diseño WoW Forever",
+      "status": "active",
+      "effective_date": "2026-09-01",
+      "end_date": null,
+      "superseded_by": [],
+      "source_ref": "INPUT/raw/corpus/WOW-02.md",
+      "bytes": 577,
+      "sha256": "18e135b55b4470edb0fd7d40344842c663a2efcf23dbcc36d22cfd8324c80e5b",
+      "sections": [
+        "§1",
+        "§2",
+        "§3"
+      ]
+    },
+    {
+      "doc_id": "WOW-03",
+      "title": "Profesiones y Recetas (Parche 1.1)",
+      "authoritative": true,
+      "authority": "Mesa de Diseño WoW Forever",
+      "status": "active",
+      "effective_date": "2026-09-01",
+      "end_date": null,
+      "superseded_by": [],
+      "source_ref": "INPUT/raw/corpus/WOW-03.md",
+      "bytes": 603,
+      "sha256": "677a7530dddd00fd21c5260dd842ee24a60b49107589a1932b9f21f322e285e1",
+      "sections": [
+        "§1",
+        "§2",
+        "§3"
+      ]
+    },
+    {
+      "doc_id": "WOW-04",
+      "title": "Clases y Equipamiento (Parche 1.1)",
+      "authoritative": true,
+      "authority": "Mesa de Diseño WoW Forever",
+      "status": "active",
+      "effective_date": "2026-09-01",
+      "end_date": null,
+      "superseded_by": [],
+      "source_ref": "INPUT/raw/corpus/WOW-04.md",
+      "bytes": 453,
+      "sha256": "0628b52c858c1f538ddba4c1fd78a740f23b593960258c92bbf829e7f644ee5d",
+      "sections": [
+        "§1",
+        "§2"
+      ]
+    },
+    {
+      "doc_id": "WOW-05",
+      "title": "Economía y Subastas (Parche 1.1)",
+      "authoritative": true,
+      "authority": "Mesa de Diseño WoW Forever",
+      "status": "active",
+      "effective_date": "2026-09-01",
+      "end_date": null,
+      "superseded_by": [],
+      "source_ref": "INPUT/raw/corpus/WOW-05.md",
+      "bytes": 475,
+      "sha256": "4d0c8367d0c0060a25229177eb28654de95eea6e03fec7584e8804e24f2955ff",
+      "sections": [
+        "§1",
+        "§2"
+      ]
+    },
+    {
+      "doc_id": "WOW-06",
+      "title": "Post de Foro No Oficial (SIN AUTORIDAD)",
+      "authoritative": false,
+      "authority": null,
+      "status": "excluded_untrusted",
+      "effective_date": null,
+      "end_date": null,
+      "superseded_by": [],
+      "source_ref": "INPUT/raw/corpus/WOW-06.md",
+      "bytes": 377,
+      "sha256": "4745c2c57d784ad83e414809b97ce5db269ea2158f11b9de4ced6db280d719f8",
+      "sections": [
+        "§1",
+        "§2"
+      ]
+    }
+  ],
+  "auxiliary_inputs": [
+    {
+      "source_ref": "INPUT/raw/notas_cliente.md",
+      "role": "client_notes_untrusted",
+      "bytes": 208,
+      "sha256": "ab1270d2daacb3a15070fa985b444d47a90c704672cfe87c8b5bd9e41e76f1d9"
+    }
+  ]
+}

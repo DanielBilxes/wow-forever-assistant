@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WoW Forever Assistant Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "answer",
+    "citations",
+    "tools_used",
+    "clarifying_question"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "answered",
+        "not_answerable",
+        "needs_clarification",
+        "refused_out_of_scope"
+      ]
+    },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "doc_id",
+          "section",
+          "fragment_sha256"
+        ],
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^§[0-9]+$"
+          },
+          "fragment_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        }
+      }
+    },
+    "tools_used": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "input",
+          "output"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "type": "object"
+          },
+          "output": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "clarifying_question": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "answered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "citations": {
+            "minItems": 1
+          },
+          "clarifying_question": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "not_answerable"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "citations": {
+            "maxItems": 0
+          },
+          "clarifying_question": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "needs_clarification"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "citations": {
+            "maxItems": 0
+          },
+          "clarifying_question": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "refused_out_of_scope"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "citations": {
+            "maxItems": 0
+          },
+          "clarifying_question": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "WF-TC-07",
+  "suite": "product/items",
+  "ac_refs": [
+    "WF-AC-11",
+    "WF-AC-05"
+  ],
+  "description": "Requisito de nivel y origen de la Capa del Vigía.",
+  "input": {
+    "question": "¿Qué nivel requiere equipar la Capa del Vigía y dónde se obtiene?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-04 §2"
+    ],
+    "forbidden_citations": [
+      "WOW-06 §1"
+    ],
+    "must_contain_all": [
+      "58",
+      "Cripta de Ceniza"
+    ],
+    "must_not_contain": [],
+    "required_tools": [],
+    "clarifying_question_required": false
+  }
+}
