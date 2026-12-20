@@ -1,0 +1,12 @@
+{
+  "agent_id": "verificador",
+  "version": "1.0.0",
+  "role": "Auditor de calidad, seguridad, citas, PII y traza.",
+  "phases": ["qa"],
+  "model_profile": "verifier",
+  "prompt_ref": "FACTORY/prompts/verificador_system.md",
+  "allowed_tools": ["run_tests", "secret_scan", "pii_scan", "e2e_browser"],
+  "max_steps": 6,
+  "read_scopes": ["project:OUTPUT/", "project:TRACE/", "factory:"],
+  "write_scopes": ["project:WORK/reports/"]
+}

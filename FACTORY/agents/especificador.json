@@ -1,0 +1,12 @@
+{
+  "agent_id": "especificador",
+  "version": "1.0.0",
+  "role": "Constructor y preparador de contexto desde INPUT/ sellado.",
+  "phases": ["context"],
+  "model_profile": "cheap_decision",
+  "prompt_ref": "FACTORY/prompts/especificador_system.md",
+  "allowed_tools": ["build_index", "retrieve", "fs_work"],
+  "max_steps": 4,
+  "read_scopes": ["project:INPUT/", "factory:"],
+  "write_scopes": ["project:WORK/index/", "project:CONTEXT/"]
+}
