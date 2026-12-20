@@ -166,16 +166,25 @@ def test_search_forever_db_tool_mocked_found_and_empty() -> None:
 
 
 def test_get_forever_entity_tool_mocked() -> None:
-    with patch(
-        "wow_forever_factory.tools.azeroth_db.call_mcp_tool",
-        return_value={
-            "ok": True,
-            "tool": "get_entity",
-            "data": {"name": "Loto negro", "kind": "item", "slug": "loto-negro"},
-        },
-    ) as mock_call:
+    with (
+        patch(
+            "wow_forever_factory.tools.azeroth_db.fetch_forever_markdown",
+            return_value={
+                "ok": True,
+                "tool": "get_entity_md",
+                "data": {
+                    "url": "https://azeroth.wiki/es/forever/objetos/loto-negro",
+                    "markdown_url": "https://azeroth.wiki/es/forever/objetos/loto-negro.md",
+                    "markdown": "# Black Lotus",
+                },
+            },
+        ) as mock_md,
+        patch("wow_forever_factory.tools.azeroth_db.call_mcp_tool") as mock_mcp,
+    ):
         res = get_forever_entity_tool({"path": "/es/forever/objetos/loto-negro"})
 
     assert res["ok"] is True
-    assert res["data"]["slug"] == "loto-negro"
-    mock_call.assert_called_once()
+    assert res["tool"] == "get_entity_md"
+    assert "markdown" in res["data"]
+    mock_md.assert_called_once_with("/es/forever/objetos/loto-negro")
+    mock_mcp.assert_not_called()
