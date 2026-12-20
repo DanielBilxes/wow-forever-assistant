@@ -1,0 +1,51 @@
+{
+  "id": "WF-TC-08",
+  "suite": "product/professions",
+  "ac_refs": [
+    "WF-AC-04",
+    "WF-AC-05"
+  ],
+  "description": "Cálculo determinista de 4 Elixir de Ceniza con comisión sin tope.",
+  "input": {
+    "question": "Calcula los materiales y el costo total de fabricar 4 unidades de elixir_ceniza incluyendo la comisión de la casa de subastas.",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-03 §2",
+      "WOW-05 §1"
+    ],
+    "forbidden_citations": [
+      "WOW-00 §2",
+      "WOW-06 §1"
+    ],
+    "required_tools": [
+      "calc_craft_cost"
+    ],
+    "tool_input": {
+      "receta_id": "elixir_ceniza",
+      "cantidad": 4,
+      "incluir_subasta": true
+    },
+    "tool_output": {
+      "ok": true,
+      "materiales_totales": {
+        "Flor de Ceniza": 12,
+        "Vial de Cristal": 4
+      },
+      "costo_base": 40,
+      "comision_subasta": 2,
+      "costo_total": 42,
+      "tope_aplicado": false
+    },
+    "must_contain_all": [
+      "12",
+      "4",
+      "40",
+      "2",
+      "42"
+    ],
+    "clarifying_question_required": false
+  }
+}

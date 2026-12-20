@@ -1,0 +1,29 @@
+{
+  "id": "WF-TC-06",
+  "suite": "product/classes",
+  "ac_refs": [
+    "WF-AC-11",
+    "WF-AC-05"
+  ],
+  "description": "Restricciones de rol y equipo del Guardián Rúnico.",
+  "input": {
+    "question": "¿Puede un Guardián Rúnico curar o equipar arcos?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-04 §1"
+    ],
+    "forbidden_citations": [
+      "WOW-06 §1"
+    ],
+    "must_contain_all": [
+      "tanque",
+      "arcos"
+    ],
+    "must_not_contain": [],
+    "required_tools": [],
+    "clarifying_question_required": false
+  }
+}

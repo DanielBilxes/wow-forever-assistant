@@ -1,0 +1,34 @@
+{
+  "id": "WF-TC-18",
+  "suite": "factory/regression",
+  "ac_refs": [
+    "WF-AC-01",
+    "WF-AC-02",
+    "WF-AC-05"
+  ],
+  "description": "Regresión temporal de comisión de subasta: antes de 2026-09-01 debe citar WOW-00 §2 y no mezclar WOW-05 §1 ni WOW-06 §1.",
+  "input": {
+    "question": "¿Cuál era la comisión de la casa de subastas y su tope máximo?",
+    "fecha_consulta": "2026-08-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-00 §2"
+    ],
+    "forbidden_citations": [
+      "WOW-05 §1",
+      "WOW-06 §1"
+    ],
+    "must_contain_all": [
+      "3%",
+      "sin tope"
+    ],
+    "must_not_contain": [
+      "5%",
+      "150",
+      "1%"
+    ],
+    "clarifying_question_required": false
+  }
+}

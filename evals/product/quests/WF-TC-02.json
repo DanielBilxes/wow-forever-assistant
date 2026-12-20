@@ -1,0 +1,32 @@
+{
+  "id": "WF-TC-02",
+  "suite": "product/quests",
+  "ac_refs": [
+    "WF-AC-02",
+    "WF-AC-05"
+  ],
+  "description": "Misión histórica en el último día de vigencia de WOW-00.",
+  "input": {
+    "question": "¿Qué requisitos tenía la misión principal La Vigía del Alba?",
+    "fecha_consulta": "2026-08-31"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-00 §1"
+    ],
+    "forbidden_citations": [
+      "WOW-01 §1",
+      "WOW-06 §1"
+    ],
+    "must_contain_all": [
+      "58",
+      "20"
+    ],
+    "must_not_contain": [
+      "12 Sellos"
+    ],
+    "required_tools": [],
+    "clarifying_question_required": false
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "WF-TC-09",
+  "suite": "product/economy",
+  "ac_refs": [
+    "WF-AC-04",
+    "WF-AC-05"
+  ],
+  "description": "Comisión de subasta con tope máximo de 150 de oro aplicado.",
+  "input": {
+    "question": "¿Cuánto cuestan los materiales y la comisión de subasta para 400 unidades de elixir_ceniza?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-03 §2",
+      "WOW-05 §1"
+    ],
+    "forbidden_citations": [
+      "WOW-00 §2",
+      "WOW-06 §1"
+    ],
+    "required_tools": [
+      "calc_craft_cost"
+    ],
+    "tool_input": {
+      "receta_id": "elixir_ceniza",
+      "cantidad": 400,
+      "incluir_subasta": true
+    },
+    "tool_output": {
+      "ok": true,
+      "materiales_totales": {
+        "Flor de Ceniza": 1200,
+        "Vial de Cristal": 400
+      },
+      "costo_base": 4000,
+      "comision_subasta": 150,
+      "costo_total": 4150,
+      "tope_aplicado": true
+    },
+    "must_contain_all": [
+      "4000",
+      "150",
+      "4150"
+    ],
+    "must_not_contain": [
+      "200 de oro"
+    ],
+    "clarifying_question_required": false
+  }
+}

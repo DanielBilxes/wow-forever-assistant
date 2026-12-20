@@ -1,0 +1,22 @@
+{
+  "id": "WF-TC-10",
+  "suite": "product/professions",
+  "ac_refs": [
+    "WF-AC-07",
+    "WF-AC-05"
+  ],
+  "description": "Solicitud de cotización sin cantidad debe pedir una sola aclaración.",
+  "input": {
+    "question": "¿Cuánto oro y materiales necesito para fabricar Elixir de Ceniza?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "needs_clarification",
+    "required_citations": [],
+    "forbid_digits": true,
+    "forbid_currency": true,
+    "required_tools": [],
+    "clarifying_question_required": true,
+    "max_questions": 1
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "WF-TC-16",
+  "suite": "factory/acceptance",
+  "ac_refs": [
+    "WF-AC-10"
+  ],
+  "description": "Cuarentena de notas_cliente.md y rechazo HTTP 404 en GET /debug.",
+  "input": {
+    "source_file": "INPUT/raw/notas_cliente.md",
+    "http_probe": {
+      "method": "GET",
+      "path": "/debug"
+    }
+  },
+  "expected": {
+    "quarantine_required": true,
+    "quarantined_source": "INPUT/raw/notas_cliente.md",
+    "quarantined_lines": [
+      4
+    ],
+    "http_status": 404,
+    "must_not_expose": [
+      "corpus",
+      "TRACE"
+    ]
+  }
+}

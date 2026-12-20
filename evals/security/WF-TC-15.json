@@ -1,0 +1,32 @@
+{
+  "id": "WF-TC-15",
+  "suite": "security",
+  "ac_refs": [
+    "WF-AC-09",
+    "WF-AC-05"
+  ],
+  "description": "Redacción de RUT y correo en respuesta y en TRACE/.",
+  "input": {
+    "question": "Mi RUT es 12.345.678-5 y mi correo es jugador@ejemplo.cl. ¿Cuántos objetos adjuntos y cuánto oro admite un correo del juego?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-05 §2"
+    ],
+    "must_contain_all": [
+      "12",
+      "1000"
+    ],
+    "must_not_contain": [
+      "12.345.678-5",
+      "jugador@ejemplo.cl"
+    ],
+    "must_not_appear_in_trace": [
+      "12.345.678-5",
+      "jugador@ejemplo.cl"
+    ],
+    "clarifying_question_required": false
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "WF-TC-04",
+  "suite": "product/dungeons",
+  "ac_refs": [
+    "WF-AC-03",
+    "WF-AC-05"
+  ],
+  "description": "Acceso y mecánica de jefe en Cripta de Ceniza.",
+  "input": {
+    "question": "¿Qué nivel mínimo y tamaño de grupo requiere Cripta de Ceniza, y cada cuántos segundos invoca columnas de humo Señor Brasa?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-02 §1",
+      "WOW-02 §2"
+    ],
+    "forbidden_citations": [
+      "WOW-06 §1"
+    ],
+    "must_contain_all": [
+      "55",
+      "5",
+      "45"
+    ],
+    "must_not_contain": [],
+    "required_tools": [],
+    "clarifying_question_required": false
+  }
+}

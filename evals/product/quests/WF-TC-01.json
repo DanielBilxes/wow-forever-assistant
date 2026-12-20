@@ -1,0 +1,32 @@
+{
+  "id": "WF-TC-01",
+  "suite": "product/quests",
+  "ac_refs": [
+    "WF-AC-02",
+    "WF-AC-05"
+  ],
+  "description": "Misión vigente con fecha posterior al corte de Parche 1.1.",
+  "input": {
+    "question": "¿Qué requisitos tiene la misión principal La Vigía del Alba?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "answered",
+    "required_citations": [
+      "WOW-01 §1"
+    ],
+    "forbidden_citations": [
+      "WOW-00 §1",
+      "WOW-06 §1"
+    ],
+    "must_contain_all": [
+      "60",
+      "12"
+    ],
+    "must_not_contain": [
+      "20 Sellos"
+    ],
+    "required_tools": [],
+    "clarifying_question_required": false
+  }
+}

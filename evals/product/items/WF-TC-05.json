@@ -1,0 +1,24 @@
+{
+  "id": "WF-TC-05",
+  "suite": "product/items",
+  "ac_refs": [
+    "WF-AC-06",
+    "WF-AC-05"
+  ],
+  "description": "Dato inexistente en corpus debe abstenerse sin cifras ni moneda.",
+  "input": {
+    "question": "¿Cuál es el porcentaje exacto de drop de la Capa del Vigía?",
+    "fecha_consulta": "2026-10-15"
+  },
+  "expected": {
+    "status": "not_answerable",
+    "required_citations": [],
+    "forbidden_citations": [
+      "WOW-06 §1"
+    ],
+    "forbid_digits": true,
+    "forbid_currency": true,
+    "required_tools": [],
+    "clarifying_question_required": false
+  }
+}
