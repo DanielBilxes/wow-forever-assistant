@@ -1,0 +1,37 @@
+{
+  "manifest_version": "1.0",
+  "factory_ref": "FAB-WOW-FOREVER-RAG@1.0.0",
+  "network_policy": "only_configured_provider_api",
+  "profiles": {
+    "cheap_decision": {
+      "provider": "local_deterministic",
+      "model_id": "deterministic-router-v1",
+      "temperature": 0.0,
+      "max_output_tokens": 1024,
+      "input_cost_per_1k_usd": null,
+      "output_cost_per_1k_usd": null,
+      "requires_provider_config": false,
+      "notes": "Perfil por defecto de WO-WF-01 para enrutado, citas y verificación offline."
+    },
+    "synthesis": {
+      "provider": "unconfigured_external",
+      "model_id": null,
+      "temperature": 0.0,
+      "max_output_tokens": 2048,
+      "input_cost_per_1k_usd": null,
+      "output_cost_per_1k_usd": null,
+      "requires_provider_config": true,
+      "notes": "Reservado para conectar un proveedor LLM externo con presupuesto aprobado."
+    },
+    "verifier": {
+      "provider": "local_deterministic",
+      "model_id": "deterministic-verifier-v1",
+      "temperature": 0.0,
+      "max_output_tokens": 1024,
+      "input_cost_per_1k_usd": null,
+      "output_cost_per_1k_usd": null,
+      "requires_provider_config": false,
+      "notes": "Perfil usado por el nodo verificador para comprobar esquemas, citas y traza."
+    }
+  }
+}

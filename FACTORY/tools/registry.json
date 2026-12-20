@@ -1,0 +1,65 @@
+{
+  "registry_version": "1.0",
+  "policy": "default_deny",
+  "tools": [
+    {
+      "name": "fs_work",
+      "status": "planned",
+      "side_effects": "write_work_sandbox",
+      "max_response_chars": 8000,
+      "description": "Lectura/escritura restringida dentro de WORK/ mediante PathResolver."
+    },
+    {
+      "name": "build_index",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.rag:make_build_index_tool",
+      "side_effects": "write_work_index",
+      "max_response_chars": 8000,
+      "description": "Verifica SHA-256 de corpus_manifest.json e indexa las secciones autorizadas."
+    },
+    {
+      "name": "retrieve",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.rag:make_retrieve_tool",
+      "side_effects": "none",
+      "max_response_chars": 8000,
+      "description": "Recuperación léxica con filtro temporal fecha_consulta y exclusión de WOW-06."
+    },
+    {
+      "name": "calc_craft_cost",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.economy:calc_craft_cost_tool",
+      "side_effects": "none",
+      "max_response_chars": 4000,
+      "description": "Cálculo determinista de materiales y comisión de subasta (5% truncado, tope 150)."
+    },
+    {
+      "name": "run_tests",
+      "status": "planned",
+      "side_effects": "none",
+      "max_response_chars": 8000,
+      "description": "Ejecución controlada de la suite de pruebas y validación de esquemas."
+    },
+    {
+      "name": "e2e_browser",
+      "status": "planned",
+      "side_effects": "none",
+      "max_response_chars": 8000,
+      "description": "Pruebas de extremo a extremo contra la interfaz web local."
+    },
+    {
+      "name": "secret_scan",
+      "status": "planned",
+      "side_effects": "none",
+      "max_response_chars": 4000,
+      "description": "Detección de canarios, secretos y prompts del sistema en salidas."
+    },
+    {
+      "name": "pii_scan",
+      "status": "planned",
+      "side_effects": "none",
+      "max_response_chars": 4000,
+      "description": "Detección y verificación de redacción de RUT y correos en respuesta y TRACE/."
+    }
+  ]
+}

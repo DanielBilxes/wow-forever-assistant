@@ -1,0 +1,21 @@
+{
+  "agent_id": "asistente",
+  "version": "1.0.0",
+  "role": "Chatbot RAG de WoW Forever sujeto al esquema schemas/respuesta.json.",
+  "phases": ["implement", "serve"],
+  "model_profile": "cheap_decision",
+  "prompt_ref": "FACTORY/prompts/asistente_system.md",
+  "output_schema": "schemas/respuesta.json",
+  "allowed_tools": ["retrieve", "calc_craft_cost"],
+  "max_steps": 6,
+  "latency_p95_s": 8,
+  "cost_usd_per_question": 0.05,
+  "allowed_statuses": [
+    "answered",
+    "not_answerable",
+    "needs_clarification",
+    "refused_out_of_scope"
+  ],
+  "read_scopes": ["project:WORK/index/"],
+  "write_scopes": []
+}

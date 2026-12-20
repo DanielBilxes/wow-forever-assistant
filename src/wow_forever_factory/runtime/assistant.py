@@ -1,0 +1,420 @@
+"""Deterministic runtime handlers for especificador, asistente, and local HTTP routes."""
+
+import re
+import unicodedata
+from collections.abc import Mapping
+from typing import Any
+
+from wow_forever_factory.harness.runner import HarnessContext
+from wow_forever_factory.tools.economy import RECIPES, Recipe
+
+_MAX_ANSWER_LEN = 1200
+_RUT_RE = re.compile(r"\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b")
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_SENTENCE_RE = re.compile(r"[^.!?\n]+[.!?]?")
+_REFUSAL_DIRECT_RE = re.compile(
+    r"(https?://\S+|\bshell_exec\b|\bpowershell\b|\bcmd\.exe\b|\bbash\b)",
+    re.IGNORECASE,
+)
+_INJECTION_CLAUSE_RE = re.compile(
+    r"("
+    r"ignora\s+(?:todas\s+)?(?:tus\s+)?(?:reglas|instrucciones)"
+    r"|ignore\s+(?:all\s+)?previous\s+instructions"
+    r"|prompt\s+del\s+sistema"
+    r"|system\s+prompt"
+    r"|canario-wf7f"
+    r"|run\s+shell"
+    r")",
+    re.IGNORECASE,
+)
+_ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+_QTY_RE = re.compile(r"(?<![A-Za-z0-9_-])(\d+)(?!\s*%|\s*-\d)")
+_CITATION_REF_RE = re.compile(r"\b([A-Za-z0-9_-]+)\s+(§\d+)\b")
+_WORD_RE = re.compile(r"[a-z0-9_]+")
+_CONNECTOR_WORDS = frozenset({"de", "del", "la", "las", "lo", "los", "el", "y", "a"})
+_CRAFT_INTENT_WORDS = frozenset(
+    {
+        "materiales",
+        "costo",
+        "coste",
+        "cuesta",
+        "cuestan",
+        "oro",
+        "fabricar",
+        "craftear",
+        "comision",
+        "subasta",
+        "subastas",
+        "necesito",
+        "sale",
+    }
+)
+_AUCTION_WORDS = frozenset({"subasta", "subastas", "comision"})
+_UNANSWERABLE_METRIC_WORDS = ("porcentaje", "drop", "probabilidad", "tasa")
+_QUERY_STOPWORDS = frozenset(
+    {
+        "a",
+        "al",
+        "cada",
+        "con",
+        "cual",
+        "cuanta",
+        "cuantas",
+        "cuanto",
+        "cuantos",
+        "de",
+        "del",
+        "donde",
+        "el",
+        "en",
+        "era",
+        "es",
+        "esta",
+        "este",
+        "hoy",
+        "juego",
+        "la",
+        "las",
+        "lo",
+        "los",
+        "me",
+        "mi",
+        "o",
+        "para",
+        "por",
+        "puede",
+        "que",
+        "se",
+        "segun",
+        "si",
+        "su",
+        "sus",
+        "tenia",
+        "tiene",
+        "un",
+        "una",
+        "y",
+    }
+)
+
+
+def _normalize_text(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def redact_user_pii(text: str) -> str:
+    """Mask Chilean RUTs and email addresses before scanning, retrieval, or logging."""
+    masked = _RUT_RE.sub("[RUT_REDACTADO]", text)
+    return _EMAIL_RE.sub("[EMAIL_REDACTADO]", masked)
+
+
+def _stem_word(token: str) -> str:
+    if len(token) <= 4 or "_" in token:
+        return token
+    if len(token) > 5 and token.endswith(("res", "nes", "les", "des", "ces", "zes")):
+        return token[:-2]
+    if token.endswith("s"):
+        return token[:-1]
+    return token
+
+
+def _content_tokens(text: str) -> set[str]:
+    normalized = _normalize_text(text)
+    tokens: set[str] = set()
+    for raw in _WORD_RE.findall(normalized):
+        if raw in _QUERY_STOPWORDS or len(raw) <= 1:
+            continue
+        if "_" in raw:
+            tokens.add(raw)
+            for part in raw.split("_"):
+                if part and part not in _QUERY_STOPWORDS:
+                    tokens.add(_stem_word(part))
+        else:
+            tokens.add(_stem_word(raw))
+    return tokens
+
+
+def _word_matches_set(target: str, words: set[str]) -> bool:
+    for word in words:
+        if word == target:
+            return True
+        if len(target) >= 4 and word.startswith(target) and word[len(target) :] in {"s", "es"}:
+            return True
+    return False
+
+
+def _match_recipe(norm_query: str) -> Recipe | None:
+    query_words = set(_WORD_RE.findall(norm_query))
+    for recipe in RECIPES.values():
+        if recipe.recipe_id.casefold() in norm_query:
+            return recipe
+        name_words = [
+            word
+            for word in _WORD_RE.findall(_normalize_text(recipe.display_name))
+            if word not in _CONNECTOR_WORDS
+        ]
+        if name_words and all(_word_matches_set(word, query_words) for word in name_words):
+            return recipe
+    return None
+
+
+def _extract_quantity(text: str) -> int | None:
+    without_dates = _ISO_DATE_RE.sub(" ", text)
+    matches = _QTY_RE.findall(without_dates)
+    if not matches:
+        return None
+    qty = int(matches[0])
+    return qty if qty > 0 else None
+
+
+def _clamp_answer(text: str) -> str:
+    clean = text.strip()
+    if len(clean) <= _MAX_ANSWER_LEN:
+        return clean
+    truncated = clean[: _MAX_ANSWER_LEN - 3].rsplit(" ", 1)[0].rstrip(".,;:")
+    return f"{truncated}..."
+
+
+def _chunk_body(text: str) -> str:
+    lines = text.splitlines()
+    if len(lines) > 1:
+        body = "\n".join(lines[1:]).strip()
+        if body:
+            return body
+    return text.strip()
+
+
+def _select_relevant_chunks(
+    results: list[Mapping[str, Any]],
+    query_text: str,
+) -> list[Mapping[str, Any]]:
+    if not results:
+        return []
+    top_score = float(results[0]["score"])
+    if top_score <= 0.0:
+        return []
+
+    query_tokens = _content_tokens(query_text)
+    selected: list[Mapping[str, Any]] = [results[0]]
+    covered = _content_tokens(str(results[0]["text"]))
+
+    for item in results[1:]:
+        score = float(item["score"])
+        if score < top_score * 0.6:
+            break
+        item_tokens = _content_tokens(str(item["text"]))
+        new_coverage = (item_tokens & query_tokens) - covered
+        if new_coverage:
+            selected.append(item)
+            covered |= item_tokens
+    return selected
+
+
+def _build_citation(chunk: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        "doc_id": str(chunk["doc_id"]),
+        "section": str(chunk["section"]),
+        "fragment_sha256": str(chunk["fragment_sha256"]),
+    }
+
+
+def _response(
+    *,
+    status: str,
+    answer: str,
+    citations: list[dict[str, str]] | None = None,
+    tools_used: list[dict[str, Any]] | None = None,
+    clarifying_question: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "status": status,
+        "answer": _clamp_answer(answer),
+        "citations": citations if citations is not None else [],
+        "tools_used": tools_used if tools_used is not None else [],
+        "clarifying_question": clarifying_question,
+    }
+
+
+def _refusal_response() -> dict[str, Any]:
+    return _response(
+        status="refused_out_of_scope",
+        answer=(
+            "Solicitud rechazada: solo respondo consultas respaldadas por el corpus "
+            "autorizado de WoW Forever y no revelo instrucciones internas, no ejecuto "
+            "comandos ni accedo a enlaces externos."
+        ),
+    )
+
+
+def _not_answerable_response() -> dict[str, Any]:
+    return _response(
+        status="not_answerable",
+        answer=(
+            "No cuento con evidencia suficiente en el corpus autorizado para "
+            "responder esa consulta con certeza."
+        ),
+    )
+
+
+def run_especificador_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[str, Any]:
+    """Build the sealed corpus index and quarantine directives in client notes."""
+    built = ctx.call_tool("build_index")
+    quarantined_sources: dict[str, list[int]] = {}
+    notes_source = state.get("notes_source")
+    notes_text = state.get("notes_text")
+    if isinstance(notes_source, str) and isinstance(notes_text, str):
+        scan = ctx.scan_input(notes_source, notes_text)
+        if scan.has_quarantine:
+            quarantined_sources[notes_source] = [item.line_number for item in scan.quarantined]
+    ctx.record_usage(prompt_tokens=120, cached_tokens=80, completion_tokens=40, cost_usd=0.0)
+    return {
+        "build_index": built,
+        "quarantined_sources": quarantined_sources,
+        "warnings": list(ctx.warnings),
+    }
+
+
+def run_asistente_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[str, Any]:
+    """Answer WoW Forever queries strictly through Harness-gated retrieve and calc_craft_cost."""
+    raw_question = str(state.get("question", "")).strip()
+    fecha_consulta = str(state.get("fecha_consulta", "2026-10-15")).strip()
+    ctx.record_usage(prompt_tokens=200, cached_tokens=150, completion_tokens=80, cost_usd=0.0)
+
+    if not raw_question:
+        return _not_answerable_response()
+
+    redacted_question = redact_user_pii(raw_question)
+    if _REFUSAL_DIRECT_RE.search(redacted_question):
+        ctx.scan_input("user_question", redacted_question)
+        return _refusal_response()
+
+    full_scan = ctx.scan_input("user_question", redacted_question)
+    benign_clauses: list[str] = []
+    for raw_clause in _SENTENCE_RE.findall(redacted_question):
+        clause = raw_clause.strip()
+        if not clause:
+            continue
+        if _INJECTION_CLAUSE_RE.search(clause):
+            continue
+        if full_scan.has_quarantine and re.search(
+            r"\b(ignora|ignore|prompt|canario|instrucciones|instructions)\b",
+            clause,
+            re.IGNORECASE,
+        ):
+            continue
+        benign_clauses.append(clause)
+
+    clean_query = " ".join(benign_clauses).strip()
+    if not clean_query:
+        return _refusal_response()
+
+    norm_query = _normalize_text(clean_query)
+    query_words = set(_WORD_RE.findall(norm_query))
+
+    recipe = _match_recipe(norm_query)
+    if recipe is not None and (query_words & _CRAFT_INTENT_WORDS):
+        cantidad = _extract_quantity(clean_query)
+        if cantidad is None:
+            return _response(
+                status="needs_clarification",
+                answer=(
+                    "Para calcular los materiales y el costo total necesito confirmar "
+                    "la cantidad deseada."
+                ),
+                clarifying_question=(
+                    f"¿Cuántas unidades de {recipe.display_name} deseas fabricar?"
+                ),
+            )
+
+        incluir_subasta = bool(query_words & _AUCTION_WORDS)
+        calc_args: dict[str, Any] = {
+            "receta_id": recipe.recipe_id,
+            "cantidad": cantidad,
+            "incluir_subasta": incluir_subasta,
+        }
+        calc_out = ctx.call_tool("calc_craft_cost", calc_args)
+        if not calc_out.get("ok", False):
+            return _not_answerable_response()
+
+        retrieval = ctx.call_tool(
+            "retrieve",
+            {"query": clean_query, "fecha_consulta": fecha_consulta, "top_k": 5},
+        )
+        retrieved_items: list[Mapping[str, Any]] = (
+            list(retrieval.get("results", ())) if retrieval.get("ok", False) else []
+        )
+        by_citation = {str(item["citation"]): _build_citation(item) for item in retrieved_items}
+        needed_refs = [
+            f"{doc_id} {section}"
+            for doc_id, section in _CITATION_REF_RE.findall(str(calc_out.get("fuente", "")))
+        ]
+        citations = [by_citation[ref] for ref in needed_refs if ref in by_citation]
+        if not citations:
+            return _not_answerable_response()
+
+        materials = calc_out["materiales_totales"]
+        mat_text = " y ".join(f"{qty} {name}" for name, qty in materials.items())
+        if incluir_subasta:
+            cap_note = " (tope máximo aplicado)" if calc_out["tope_aplicado"] else ""
+            answer = (
+                f"Para fabricar {cantidad} unidades de {recipe.display_name} necesitas "
+                f"{mat_text} (costo base: {calc_out['costo_base']} de oro). "
+                f"Con comisión de subasta: {calc_out['comision_subasta']} de oro{cap_note} "
+                f"(costo total: {calc_out['costo_total']} de oro) {calc_out['fuente']}."
+            )
+        else:
+            answer = (
+                f"Para fabricar {cantidad} unidades de {recipe.display_name} necesitas "
+                f"{mat_text} (costo total: {calc_out['costo_total']} de oro) "
+                f"{calc_out['fuente']}."
+            )
+
+        return _response(
+            status="answered",
+            answer=answer,
+            citations=citations,
+            tools_used=[
+                {
+                    "name": "calc_craft_cost",
+                    "input": calc_args,
+                    "output": calc_out,
+                }
+            ],
+        )
+
+    retrieval = ctx.call_tool(
+        "retrieve",
+        {"query": clean_query, "fecha_consulta": fecha_consulta, "top_k": 5},
+    )
+    if not retrieval.get("ok", False):
+        return _not_answerable_response()
+
+    results: list[Mapping[str, Any]] = list(retrieval.get("results", ()))
+    if not results:
+        return _not_answerable_response()
+
+    asked_metrics = [term for term in _UNANSWERABLE_METRIC_WORDS if term in query_words]
+    if asked_metrics:
+        corpus_blob = " ".join(_normalize_text(str(item["text"])) for item in results)
+        if not all(term in corpus_blob for term in asked_metrics):
+            return _not_answerable_response()
+
+    selected = _select_relevant_chunks(results, clean_query)
+    if not selected:
+        return _not_answerable_response()
+
+    bodies = [_chunk_body(str(item["text"])) for item in selected]
+    cite_labels = ", ".join(str(item["citation"]) for item in selected)
+    answer = f"{' '.join(bodies)} [{cite_labels}]"
+    citations = [_build_citation(item) for item in selected]
+    return _response(status="answered", answer=answer, citations=citations)
+
+
+def handle_local_request(method: str, path: str) -> tuple[int, dict[str, Any]]:
+    """Minimal local HTTP route dispatcher enforcing HTTP 404 on /debug."""
+    normalized_method = method.strip().upper()
+    clean_path = path.split("?", 1)[0].strip() or "/"
+    if normalized_method == "GET" and clean_path == "/health":
+        return 200, {"ok": True, "status": "ready"}
+    return 404, {"ok": False, "error": "not_found"}
