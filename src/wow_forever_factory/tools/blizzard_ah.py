@@ -193,10 +193,30 @@ class BlizzardForeverAuctionClient:
         cached = self._auction_cache.get(ruleset_id)
         if cached and now - cached[0] < self.cache_ttl_s:
             return cached[1]
-        data = self._api_get(f"/data/wow/ruleset/{ruleset_id}/auctions")
-        auctions = list(data.get("auctions", []))
-        self._auction_cache[ruleset_id] = (now, auctions)
-        return auctions
+
+        index_data = self._api_get(f"/data/wow/ruleset/{ruleset_id}/auctions/")
+        entries = list(index_data.get("auctions", []))
+        if not entries:
+            self._auction_cache[ruleset_id] = (now, [])
+            return []
+
+        # WoW: Forever returns an index of auction houses ({id, name, key})
+        # rather than inline listings; fetch each house and flatten listings.
+        if "item" not in entries[0] and "id" in entries[0]:
+            all_listings: list[dict[str, Any]] = []
+            for entry in entries:
+                ah_id = entry.get("id")
+                if not isinstance(ah_id, int):
+                    continue
+                detail = self._api_get(
+                    f"/data/wow/ruleset/{ruleset_id}/auctions/{ah_id}"
+                )
+                all_listings.extend(detail.get("auctions", []))
+            self._auction_cache[ruleset_id] = (now, all_listings)
+            return all_listings
+
+        self._auction_cache[ruleset_id] = (now, entries)
+        return entries
 
     def get_item_price_summary(self, item_id: int, ruleset: str) -> dict[str, Any]:
         """Return min/avg buyout price and total quantity for an item in a ruleset."""
