@@ -60,6 +60,22 @@
       "side_effects": "none",
       "max_response_chars": 4000,
       "description": "Detección y verificación de redacción de RUT y correos en respuesta y TRACE/."
+    },
+    {
+      "name": "search_forever_db",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.azeroth_db:search_forever_db_tool",
+      "side_effects": "read_external_http",
+      "max_response_chars": 8000,
+      "description": "Búsqueda en vivo de solo lectura en Azeroth DB MCP (exclusivo de WoW: Forever, nivel <= 60)."
+    },
+    {
+      "name": "get_auction_price",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.blizzard_ah:make_auction_price_tool",
+      "side_effects": "read_external_http",
+      "max_response_chars": 4000,
+      "description": "Consulta precios reales de la casa de subastas en Blizzard API por ruleset (normal, pvp, rp, rp_pvp)."
     }
   ]
 }
