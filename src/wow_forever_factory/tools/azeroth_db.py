@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 DEFAULT_MCP_URL = "https://azeroth.wiki/api/mcp"
+DEFAULT_WEB_BASE_URL = "https://azeroth.wiki"
 DEFAULT_TIMEOUT_S = 10.0
 
 
@@ -20,11 +21,11 @@ def _error(error_code: str, message: str, suggestion: str) -> dict[str, Any]:
 
 
 def _mcp_rpc(
-    method: str,
-    params: Mapping[str, Any],
-    *,
-    endpoint: str = DEFAULT_MCP_URL,
-    timeout_s: float = DEFAULT_TIMEOUT_S,
+        method: str,
+        params: Mapping[str, Any],
+        *,
+        endpoint: str = DEFAULT_MCP_URL,
+        timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Send a single JSON-RPC 2.0 POST request to Azeroth DB MCP."""
     payload = {
@@ -73,10 +74,55 @@ def _extract_mcp_json(result: Mapping[str, Any]) -> dict[str, Any]:
     return dict(result)
 
 
+def _build_md_url(path_or_url: str) -> tuple[str, str]:
+    """Return (page_url_without_md, markdown_url_with_md) on azeroth.wiki."""
+    raw = path_or_url.strip()
+    if raw.startswith("https://wowdb.wiki"):
+        raw = raw.replace("https://wowdb.wiki", DEFAULT_WEB_BASE_URL, 1)
+    if raw.startswith("http"):
+        page_url = raw[:-3] if raw.endswith(".md") else raw
+    else:
+        clean_path = raw if raw.startswith("/") else f"/{raw}"
+        clean_path = clean_path[:-3] if clean_path.endswith(".md") else clean_path
+        page_url = f"{DEFAULT_WEB_BASE_URL}{clean_path}"
+    return page_url, f"{page_url}.md"
+
+
+def fetch_forever_markdown(
+        path_or_url: str,
+        *,
+        timeout_s: float = DEFAULT_TIMEOUT_S,
+) -> dict[str, Any]:
+    """Fetch the clean Markdown representation of an azeroth.wiki page."""
+    page_url, md_url = _build_md_url(path_or_url)
+    req = urllib.request.Request(
+        md_url,
+        headers={
+            "Accept": "text/markdown, text/plain;q=0.9, */*;q=0.8",
+            "User-Agent": "Mozilla/5.0",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            text = resp.read().decode("utf-8")
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        return _error(
+            "markdown_fetch_error",
+            f"{type(exc).__name__}: {exc}",
+            f"No se pudo leer {md_url}.",
+        )
+    return {
+        "ok": True,
+        "tool": "get_entity_md",
+        "data": {"url": page_url, "markdown_url": md_url, "markdown": text},
+    }
+
+
 def list_mcp_tools(
-    *,
-    endpoint: str = DEFAULT_MCP_URL,
-    timeout_s: float = DEFAULT_TIMEOUT_S,
+        *,
+        endpoint: str = DEFAULT_MCP_URL,
+        timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Discover the exact tool names and input schemas exposed by Azeroth DB MCP."""
     try:
@@ -98,11 +144,11 @@ def list_mcp_tools(
 
 
 def call_mcp_tool(
-    tool_name: str,
-    arguments: Mapping[str, Any],
-    *,
-    endpoint: str = DEFAULT_MCP_URL,
-    timeout_s: float = DEFAULT_TIMEOUT_S,
+        tool_name: str,
+        arguments: Mapping[str, Any],
+        *,
+        endpoint: str = DEFAULT_MCP_URL,
+        timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Invoke a named read-only tool on Azeroth DB MCP."""
     clean_name = tool_name.strip()
@@ -171,7 +217,14 @@ def get_forever_entity_tool(args: Mapping[str, Any]) -> dict[str, Any]:
             "Usa el 'path' o 'url' exacto que devolvió search_forever_db.",
         )
 
-    mcp_args: dict[str, Any] = {"path": raw_path.strip()}
+    clean_path = raw_path.strip()
+
+    # Priorizar el .md directo de azeroth.wiki (evita el HTTP 403 del MCP)
+    md_res = fetch_forever_markdown(clean_path)
+    if md_res.get("ok"):
+        return md_res
+
+    mcp_args: dict[str, Any] = {"path": clean_path}
     field = args.get("field")
     if isinstance(field, str) and field.strip():
         mcp_args["field"] = field.strip()

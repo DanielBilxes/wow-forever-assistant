@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WoW: Forever — Portal &amp; Asistente</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600&display=swap"
+          rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-deep: #061821;
+      --bg-panel: #0b2633;
+      --bg-card: rgba(9, 31, 42, 0.88);
+      --bronze: #d4b079;
+      --bronze-bright: #f4e4c4;
+      --bronze-border: rgba(212, 176, 121, 0.42);
+      --teal-glow: rgba(34, 152, 178, 0.28);
+      --text-main: #edf6f8;
+      --text-muted: #9ec0cb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-deep);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Fondo del logo detrás de la página */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+              url("/static/logo.jpg") center 28% / cover no-repeat;
+      opacity: 0.18;
+      filter: saturate(1.1) contrast(1.05);
+      pointer-events: none;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+              radial-gradient(circle at 50% 18%, rgba(20, 118, 142, 0.22), transparent 52%),
+              linear-gradient(180deg, rgba(5, 22, 30, 0.78) 0%, rgba(6, 26, 36, 0.9) 55%, rgba(4, 15, 21, 0.96) 100%);
+      pointer-events: none;
+    }
+
+    /* Barra superior */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px 32px;
+      border-bottom: 1px solid var(--bronze-border);
+      background: rgba(6, 23, 32, 0.84);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: "Cinzel", Georgia, serif;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      font-size: 1.2rem;
+      color: var(--bronze-bright);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand-logo-img {
+      height: 44px;
+      width: 72px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--bronze-border);
+      display: block;
+    }
+
+    /* Contenido principal */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 44px 24px 108px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.85fr);
+      align-items: center;
+      gap: 32px;
+      border: 1px solid var(--bronze-border);
+      border-radius: 16px;
+      padding: 40px 36px;
+      background:
+              linear-gradient(135deg, rgba(11, 43, 58, 0.9), rgba(6, 24, 34, 0.94));
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(244, 228, 196, 0.22);
+      margin-bottom: 36px;
+    }
+
+    @media (max-width: 820px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 30px 24px;
+      }
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--bronze-border);
+      background: rgba(34, 152, 178, 0.16);
+      color: var(--bronze-bright);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: clamp(1.9rem, 3.8vw, 2.85rem);
+      line-height: 1.14;
+      color: var(--bronze-bright);
+    }
+
+    .hero p {
+      margin: 0 0 24px;
+      max-width: 620px;
+      color: var(--text-muted);
+      line-height: 1.65;
+      font-size: 1rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-artwork {
+      width: 100%;
+      max-width: 380px;
+      justify-self: center;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--bronze-border);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5), 0 0 28px var(--teal-glow);
+    }
+
+    .hero-artwork img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .btn-bronze {
+      border: 1px solid var(--bronze-bright);
+      background: linear-gradient(180deg, #e7cfa0 0%, #b58d52 100%);
+      color: #091b24;
+      font-weight: 700;
+      padding: 11px 22px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-bronze:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--bronze-border);
+      background: rgba(14, 62, 82, 0.35);
+      color: var(--text-main);
+      font-weight: 500;
+      padding: 11px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      text-decoration: none;
+    }
+
+    .section-title {
+      font-family: "Cinzel", Georgia, serif;
+      color: var(--bronze-bright);
+      font-size: 1.35rem;
+      margin: 38px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      border: 1px solid rgba(212, 176, 121, 0.28);
+      border-radius: 12px;
+      background: var(--bg-card);
+      backdrop-filter: blur(6px);
+      padding: 20px 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-family: "Cinzel", Georgia, serif;
+      color: var(--bronze-bright);
+      font-size: 1.08rem;
+    }
+
+    .card p {
+      margin: 0 0 14px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(34, 152, 178, 0.16);
+      color: var(--bronze-bright);
+      border: 1px solid rgba(212, 176, 121, 0.32);
+    }
+
+    .quick-ask {
+      margin-top: 12px;
+      background: transparent;
+      border: none;
+      color: var(--bronze);
+      padding: 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Botón flotante del Chatbot */
+    .chat-fab {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 2px solid var(--bronze-bright);
+      background: linear-gradient(180deg, #11384a 0%, #071c26 100%);
+      color: var(--bronze-bright);
+      padding: 10px 18px 10px 12px;
+      border-radius: 999px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 20px var(--teal-glow);
+      cursor: pointer;
+      font-weight: 700;
+      font-family: "Cinzel", Georgia, serif;
+      letter-spacing: 0.03em;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .chat-fab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), 0 0 26px rgba(212, 176, 121, 0.32);
+    }
+
+    .chat-fab-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ebd5aa, #a98146);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    .chat-fab-icon svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    /* Ventana flotante del Chatbot */
+    .chat-widget {
+      position: fixed;
+      right: 24px;
+      bottom: 92px;
+      width: min(460px, calc(100vw - 32px));
+      height: min(630px, calc(100vh - 130px));
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--bronze-border);
+      border-radius: 14px;
+      background: #081e29;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .chat-widget.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #123b4d 0%, #0a2532 100%);
+      border-bottom: 1px solid var(--bronze-border);
+    }
+
+    .chat-header-title {
+      font-family: "Cinzel", Georgia, serif;
+      color: var(--bronze-bright);
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .chat-header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ruleset-select {
+      background: #061821;
+      color: var(--text-main);
+      border: 1px solid var(--bronze-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+    }
+
+    .chat-close {
+      background: transparent;
+      border: 1px solid rgba(212, 176, 121, 0.35);
+      color: var(--text-muted);
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .chat-close:hover {
+      color: var(--bronze-bright);
+      border-color: var(--bronze-bright);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 92%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: #0e2b3a;
+      border: 1px solid rgba(212, 176, 121, 0.24);
+      color: var(--text-main);
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #17495e;
+      border: 1px solid rgba(132, 210, 232, 0.35);
+      color: #f4fbff;
+    }
+
+    .msg h4 {
+      margin: 8px 0 4px;
+      color: var(--bronze-bright);
+      font-size: 0.9rem;
+    }
+
+    .msg ul {
+      margin: 4px 0 6px;
+      padding-left: 18px;
+    }
+
+    .msg li {
+      margin-bottom: 3px;
+    }
+
+    .msg a {
+      color: var(--bronze-bright);
+    }
+
+    /* Tablas Markdown dentro del chat */
+    .msg-table-wrap {
+      overflow-x: auto;
+      margin: 8px 0;
+      border: 1px solid rgba(212, 176, 121, 0.32);
+      border-radius: 8px;
+    }
+
+    .msg table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      background: #071b25;
+    }
+
+    .msg th,
+    .msg td {
+      padding: 6px 9px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+
+    .msg th {
+      background: #123849;
+      color: var(--bronze-bright);
+      font-weight: 600;
+    }
+
+    .msg tr:last-child td {
+      border-bottom: none;
+    }
+
+    .msg tr:nth-child(even) td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .source-chip {
+      font-size: 0.72rem;
+      color: var(--bronze-bright);
+      text-decoration: none;
+      border: 1px solid rgba(212, 176, 121, 0.38);
+      background: rgba(34, 152, 178, 0.16);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #061821;
+      border-top: 1px solid rgba(212, 176, 121, 0.28);
+    }
+
+    .chat-input {
+      flex: 1;
+      background: #0d2734;
+      color: var(--text-main);
+      border: 1px solid rgba(212, 176, 121, 0.35);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .chat-input:focus {
+      border-color: var(--bronze-bright);
+    }
+
+    .chat-send {
+      background: linear-gradient(180deg, #e7cfa0, #b58d52);
+      color: #091b24;
+      border: none;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chat-send:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="/static/logo.jpg" alt="World of Warcraft: Forever" class="brand-logo-img" />
+    <span>WoW: Forever</span>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div>
+      <span class="hero-badge">Nivel 60 · Bandas de 20 Jugadores</span>
+      <h1>Tu Compendio para WoW: Forever</h1>
+      <p>
+        Consulta precios de Subasta en vivo, ingredientes exactos de recetas, ubicación de
+        misiones y NPCs, y guías rápidas para Tank, Heal y DPS en las bandas activas del
+        servidor.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-bronze" type="button" onclick="openChat()">Abrir Asistente</button>
+        <a class="btn-ghost" href="#bandas">Ver bandas activas</a>
+      </div>
+    </div>
+    <div class="hero-artwork">
+      <img src="/static/logo.jpg" alt="Emblema oficial de World of Warcraft: Forever" />
+    </div>
+  </section>
+
+  <h2 id="bandas" class="section-title">Bandas Activas (Nivel 60 · 20 Jugadores)</h2>
+  <section class="grid">
+    <article class="card">
+      <h3>Guarida de Onyxia</h3>
+      <p>
+        Encuentro clásico de 3 fases contra la Madre de los Vuelo Negro. Control de aggro,
+        huevos laterales y gestión de Deep Breath.
+      </p>
+      <span class="card-tag">1 Jefe · 20 Jugadores</span>
+      <br />
+      <button
+              class="quick-ask"
+              type="button"
+              onclick="askFromCard('¿Cómo hacer la banda Guarida de Onyxia?')"
+      >
+        Ver guía en el chat →
+      </button>
+    </article>
+
+    <article class="card">
+      <h3>Hyjal Summit</h3>
+      <p>
+        Banda adaptada a nivel 60 para WoW: Forever con 5 encuentros clave: Rage Winterchill,
+        Anetheron, Kaz'rogal, Azgalor y Archimonde.
+      </p>
+      <span class="card-tag">5 Jefes · 20 Jugadores</span>
+      <br />
+      <button
+              class="quick-ask"
+              type="button"
+              onclick="askFromCard('Dame un resumen de cómo hacer Hyjal Summit')"
+      >
+        Ver guía en el chat →
+      </button>
+    </article>
+
+    <article class="card">
+      <h3>Barrow Deeps</h3>
+      <p>
+        Recorrido por salas y pasillos estrechos con enfoque en control de adds, limpieza de
+        venenos/enfermedades y cortes de área.
+      </p>
+      <span class="card-tag">Banda · 20 Jugadores</span>
+      <br />
+      <button
+              class="quick-ask"
+              type="button"
+              onclick="askFromCard('Dame consejos para la banda Barrow Deeps')"
+      >
+        Ver guía en el chat →
+      </button>
+    </article>
+  </section>
+
+  <h2 id="utilidades" class="section-title">¿Qué puedes preguntarle al asistente?</h2>
+  <section class="grid">
+    <article class="card">
+      <h3>Recetas y Materiales</h3>
+      <p>
+        Obtén la profesión, nivel requerido, ingredientes exactos y dónde conseguir cada
+        material o aprender la receta.
+      </p>
+      <button
+              class="quick-ask"
+              type="button"
+              onclick="askFromCard('¿Cómo hago un lingote de hierro negro?')"
+      >
+        Probar: Lingote de hierro negro →
+      </button>
+    </article>
+
+    <article class="card">
+      <h3>Misiones y NPCs</h3>
+      <p>
+        Encuentra coordenadas, dadores de misiones y qué tienes que hacer paso a paso en
+        español o inglés.
+      </p>
+      <button
+              class="quick-ask"
+              type="button"
+              onclick="askFromCard('¿Cómo hago la misión Victoria para la Horda?')"
+      >
+        Probar: Victoria para la Horda →
+      </button>
+    </article>
+
+    <article class="card">
+      <h3>Subasta (AH) en Vivo</h3>
+      <p>
+        Consulta precios mínimos, promedios y stock disponible en Blizzard API filtrando por tu
+        ruleset (Normal, PvP, RP o RP-PvP).
+      </p>
+      <button
+              class="quick-ask"
+              type="button"
+              onclick="askFromCard('¿Hay subastas activas para el ítem 15015?')"
+      >
+        Probar: Precio del ítem #15015 →
+      </button>
+    </article>
+  </section>
+</main>
+
+<!-- Botón flotante abajo a la derecha (burbuja de chat con W estilo WoW) -->
+<button
+        id="chatFab"
+        class="chat-fab"
+        type="button"
+        aria-label="Abrir asistente de WoW Forever"
+        onclick="toggleChat()"
+>
+    <span class="chat-fab-icon">
+      <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path
+                d="M16 4C9.4 4 4 8.7 4 14.5c0 2.5 1 4.8 2.7 6.6L5.5 27l6.1-2.5c1.4.4 2.9.6 4.4.6 6.6 0 12-4.7 12-10.6C28 8.7 22.6 4 16 4z"
+                fill="#081e29"
+        />
+        <path
+                d="M9.5 10.8h2.6l1.7 6.6 2-5.4h.4l2 5.4 1.7-6.6h2.6l-2.9 9.5h-2.1L16 15.8l-1.5 4.5h-2.1L9.5 10.8z"
+                fill="#e7cfa0"
+        />
+      </svg>
+    </span>
+  <span>Asistente</span>
+</button>
+
+<!-- Ventana flotante del chat -->
+<section id="chatWidget" class="chat-widget" aria-label="Asistente WoW Forever">
+  <div class="chat-header">
+    <div class="chat-header-title">Oráculo de Azeroth</div>
+    <div class="chat-header-controls">
+      <select id="rulesetSelect" class="ruleset-select" title="Ruleset de Subasta">
+        <option value="normal" selected>Normal</option>
+        <option value="pvp">PvP</option>
+        <option value="rp">RP</option>
+        <option value="rp_pvp">RP-PvP</option>
+      </select>
+      <button class="chat-close" type="button" onclick="closeChat()" title="Cerrar">×</button>
+    </div>
+  </div>
+
+  <div id="chatMessages" class="chat-messages">
+    <div class="msg bot">
+      <strong>¡Saludos, aventurero!</strong><br />
+      Pregúntame lo que necesites sobre <strong>WoW: Forever</strong>: precios de subasta,
+      recetas y materiales, misiones/NPCs o guías de banda.
+    </div>
+  </div>
+
+  <form id="chatForm" class="chat-form">
+    <input
+            id="chatInput"
+            class="chat-input"
+            type="text"
+            placeholder="Pregunta por recetas, NPCs, AH o bandas..."
+            autocomplete="off"
+    />
+    <button id="chatSend" class="chat-send" type="submit">Enviar</button>
+  </form>
+</section>
+
+<script>
+  const chatWidget = document.getElementById("chatWidget");
+  const chatMessages = document.getElementById("chatMessages");
+  const chatForm = document.getElementById("chatForm");
+  const chatInput = document.getElementById("chatInput");
+  const chatSend = document.getElementById("chatSend");
+  const rulesetSelect = document.getElementById("rulesetSelect");
+
+  function openChat() {
+    chatWidget.classList.add("open");
+    chatInput.focus();
+  }
+
+  function closeChat() {
+    chatWidget.classList.remove("open");
+  }
+
+  function toggleChat() {
+    if (chatWidget.classList.contains("open")) {
+      closeChat();
+    } else {
+      openChat();
+    }
+  }
+
+  function askFromCard(text) {
+    openChat();
+    chatInput.value = text;
+    chatForm.dispatchEvent(new Event("submit"));
+  }
+
+  function escapeHtml(str) {
+    return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+  }
+
+  function renderMarkdown(raw) {
+    const lines = escapeHtml(raw).split("\n");
+    let html = "";
+    let inList = false;
+    let tableRows = [];
+
+    function flushList() {
+      if (inList) {
+        html += "</ul>";
+        inList = false;
+      }
+    }
+
+    function flushTable() {
+      if (tableRows.length === 0) return;
+      const cleanRows = tableRows.filter((r) => !/^\|[\s\-:|]+\|$/.test(r));
+      if (cleanRows.length > 0) {
+        html += '<div class="msg-table-wrap"><table>';
+        cleanRows.forEach((row, idx) => {
+          const cells = row
+                  .replace(/^\||\|$/g, "")
+                  .split("|")
+                  .map((c) => c.trim());
+          const tag = idx === 0 ? "th" : "td";
+          if (idx === 0) html += "<thead>";
+          if (idx === 1) html += "<tbody>";
+          html += "<tr>" + cells.map((c) => `<${tag}>${c}</${tag}>`).join("") + "</tr>";
+          if (idx === 0) html += "</thead>";
+        });
+        if (cleanRows.length > 1) html += "</tbody>";
+        html += "</table></div>";
+      }
+      tableRows = [];
+    }
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+        flushList();
+        tableRows.push(trimmed);
+        continue;
+      }
+      flushTable();
+
+      if (trimmed.startsWith("### ") || trimmed.startsWith("## ")) {
+        flushList();
+        html += `<h4>${trimmed.replace(/^#{2,3}\s+/, "")}</h4>`;
+      } else if (trimmed.startsWith("- ")) {
+        if (!inList) {
+          html += "<ul>";
+          inList = true;
+        }
+        html += `<li>${trimmed.slice(2)}</li>`;
+      } else if (!trimmed) {
+        flushList();
+        html += "<br />";
+      } else {
+        flushList();
+        html += `<div>${trimmed}</div>`;
+      }
+    }
+    flushList();
+    flushTable();
+
+    return html
+            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+            .replace(
+                    /(https?:\/\/[^\s<]+)/g,
+                    '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
+            );
+  }
+
+  function appendMessage(role, content, sources = []) {
+    const div = document.createElement("div");
+    div.className = `msg ${role}`;
+    div.innerHTML = role === "bot" ? renderMarkdown(content) : escapeHtml(content);
+
+    if (Array.isArray(sources) && sources.length > 0) {
+      const srcWrap = document.createElement("div");
+      srcWrap.className = "sources";
+      for (const src of sources) {
+        if (!src || !src.url) continue;
+        const a = document.createElement("a");
+        a.className = "source-chip";
+        a.href = src.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = src.label || "Fuente";
+        srcWrap.appendChild(a);
+      }
+      div.appendChild(srcWrap);
+    }
+
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    return div;
+  }
+
+  chatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = chatInput.value.trim();
+    if (!message) return;
+
+    appendMessage("user", message);
+    chatInput.value = "";
+    chatSend.disabled = true;
+    const loading = appendMessage("bot", "Consultando...");
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          ruleset: rulesetSelect.value,
+        }),
+      });
+      const data = await res.json();
+      loading.remove();
+      appendMessage("bot", data.reply || "Sin respuesta.", data.sources || []);
+    } catch (err) {
+      loading.remove();
+      appendMessage("bot", `Error al conectar con el servidor: ${err}`);
+    } finally {
+      chatSend.disabled = false;
+      chatInput.focus();
+    }
+  });
+</script>
+</body>
+</html>

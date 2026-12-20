@@ -10,6 +10,7 @@ import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlencode
 
 # Canonical ruleset labels accepted by the assistant.
 RULESET_ALIASES: dict[str, str] = {
@@ -26,6 +27,13 @@ RULESET_ALIASES: dict[str, str] = {
     "pvp_roleplay": "rp_pvp",
     "roleplay_pvp": "rp_pvp",
     "rp-pvp": "rp_pvp",
+}
+
+DEFAULT_RULESET_IDS: dict[str, int] = {
+    "pvp": 1,
+    "normal": 2,
+    "rp": 3,
+    "rp_pvp": 15,
 }
 
 DEFAULT_REGION = "us"
@@ -83,14 +91,14 @@ class BlizzardForeverAuctionClient:
     """OAuth2 client for WoW: Forever dynamic ruleset auction house endpoints."""
 
     def __init__(
-        self,
-        *,
-        client_id: str | None = None,
-        client_secret: str | None = None,
-        region: str = DEFAULT_REGION,
-        locale: str = DEFAULT_LOCALE,
-        cache_ttl_s: float = DEFAULT_CACHE_TTL_S,
-        timeout_s: float = DEFAULT_TIMEOUT_S,
+            self,
+            *,
+            client_id: str | None = None,
+            client_secret: str | None = None,
+            region: str = DEFAULT_REGION,
+            locale: str = DEFAULT_LOCALE,
+            cache_ttl_s: float = DEFAULT_CACHE_TTL_S,
+            timeout_s: float = DEFAULT_TIMEOUT_S,
     ) -> None:
         self.client_id = client_id if client_id is not None else os.getenv("BLIZZARD_CLIENT_ID")
         self.client_secret = (
@@ -185,7 +193,7 @@ class BlizzardForeverAuctionClient:
                 self._ruleset_ids["pvp"] = rid
             elif "normal" in name or "pve" in name:
                 self._ruleset_ids["normal"] = rid
-        return self._ruleset_ids.get(canonical)
+        return self._ruleset_ids.get(canonical) or DEFAULT_RULESET_IDS.get(canonical)
 
     def fetch_ruleset_auctions(self, ruleset_id: int) -> list[dict[str, Any]]:
         """Fetch and cache raw auction listings for a given ruleset ID."""
@@ -208,9 +216,7 @@ class BlizzardForeverAuctionClient:
                 ah_id = entry.get("id")
                 if not isinstance(ah_id, int):
                     continue
-                detail = self._api_get(
-                    f"/data/wow/ruleset/{ruleset_id}/auctions/{ah_id}"
-                )
+                detail = self._api_get(f"/data/wow/ruleset/{ruleset_id}/auctions/{ah_id}")
                 all_listings.extend(detail.get("auctions", []))
             self._auction_cache[ruleset_id] = (now, all_listings)
             return all_listings
@@ -298,9 +304,91 @@ class BlizzardForeverAuctionClient:
             "fetched_at_epoch": time.time(),
         }
 
+    def search_items_by_name(
+            self, query: str, locale: str = "es_MX", limit: int = 10
+    ) -> dict[str, Any]:
+        """Search items in Blizzard static-forever-us namespace by name."""
+        cleaned = query.strip()
+        if not cleaned:
+            return _error(
+                "empty_query",
+                "Falta el nombre del ítem a buscar.",
+                "Ingresa un nombre en español o inglés (ej. 'Loto negro').",
+            )
+        try:
+            token = self._get_token()
+            field = f"name.{locale}"
+            params = urlencode(
+                {
+                    "namespace": f"static-forever-{self.region}",
+                    field: cleaned,
+                    "orderby": "id",
+                    "_page": "1",
+                    "_pageSize": "100",
+                }
+            )
+            url = f"https://{self.region}.api.blizzard.com/data/wow/search/item?{params}"
+            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            return _error(
+                "blizzard_api_error",
+                f"{type(exc).__name__}: {exc}",
+                "Revisa tus credenciales de Blizzard, la región o el estado de la API.",
+            )
+
+        q_lower = cleaned.casefold()
+        matches: list[tuple[int, dict[str, Any]]] = []
+        for entry in payload.get("results", []):
+            data = entry.get("data", {})
+            item_id = data.get("id")
+            if not isinstance(item_id, int):
+                continue
+            names = data.get("name", {})
+            display_name = (
+                    names.get(locale)
+                    or names.get("es_ES")
+                    or names.get("en_US")
+                    or f"Item {item_id}"
+            )
+            n_lower = str(display_name).casefold()
+            if n_lower == q_lower:
+                rank = 0
+            elif q_lower in n_lower:
+                rank = 1
+            else:
+                rank = 2
+            item_class = (data.get("item_class") or {}).get("name") or {}
+            quality = (data.get("quality") or {}).get("type", "")
+            matches.append(
+                (
+                    rank,
+                    {
+                        "id": item_id,
+                        "name": display_name,
+                        "quality": quality,
+                        "class": item_class.get(locale)
+                                 or item_class.get("es_ES")
+                                 or item_class.get("en_US")
+                                 or "",
+                    },
+                )
+            )
+
+        strict = [pair for pair in matches if pair[0] <= 1]
+        filtered = strict if strict else matches
+        filtered.sort(key=lambda pair: (pair[0], pair[1]["id"]))
+        return {
+            "ok": True,
+            "query": cleaned,
+            "locale": locale,
+            "items": [item for _, item in filtered[:limit]],
+        }
+
 
 def make_auction_price_tool(
-    client: BlizzardForeverAuctionClient | None = None,
+        client: BlizzardForeverAuctionClient | None = None,
 ) -> Any:
     """Create a Harness ToolSpec adapter for querying live WoW: Forever AH prices."""
     active_client = client if client is not None else BlizzardForeverAuctionClient()
