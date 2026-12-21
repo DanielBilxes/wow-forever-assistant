@@ -170,7 +170,6 @@ class BlizzardForeverAuctionClient:
         if canonical is None:
             return None
 
-        # Allow explicit env override if Blizzard changes ruleset naming.
         env_key = f"WOW_FOREVER_RULESET_ID_{canonical.upper()}"
         env_val = os.getenv(env_key)
         if env_val and env_val.isdigit():
@@ -208,8 +207,6 @@ class BlizzardForeverAuctionClient:
             self._auction_cache[ruleset_id] = (now, [])
             return []
 
-        # WoW: Forever returns an index of auction houses ({id, name, key})
-        # rather than inline listings; fetch each house and flatten listings.
         if "item" not in entries[0] and "id" in entries[0]:
             all_listings: list[dict[str, Any]] = []
             for entry in entries:
@@ -304,24 +301,16 @@ class BlizzardForeverAuctionClient:
             "fetched_at_epoch": time.time(),
         }
 
-    def search_items_by_name(
-            self, query: str, locale: str = "es_MX", limit: int = 10
-    ) -> dict[str, Any]:
-        """Search items in Blizzard static-forever-us namespace by name."""
-        cleaned = query.strip()
-        if not cleaned:
-            return _error(
-                "empty_query",
-                "Falta el nombre del ítem a buscar.",
-                "Ingresa un nombre en español o inglés (ej. 'Loto negro').",
-            )
+    def _search_items_raw(
+            self, query: str, locale: str, limit: int
+    ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
         try:
             token = self._get_token()
             field = f"name.{locale}"
             params = urlencode(
                 {
                     "namespace": f"static-forever-{self.region}",
-                    field: cleaned,
+                    field: query,
                     "orderby": "id",
                     "_page": "1",
                     "_pageSize": "100",
@@ -332,13 +321,13 @@ class BlizzardForeverAuctionClient:
             with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
         except Exception as exc:
-            return _error(
+            return [], _error(
                 "blizzard_api_error",
                 f"{type(exc).__name__}: {exc}",
                 "Revisa tus credenciales de Blizzard, la región o el estado de la API.",
             )
 
-        q_lower = cleaned.casefold()
+        q_lower = query.casefold()
         matches: list[tuple[int, dict[str, Any]]] = []
         for entry in payload.get("results", []):
             data = entry.get("data", {})
@@ -358,7 +347,7 @@ class BlizzardForeverAuctionClient:
             elif q_lower in n_lower:
                 rank = 1
             else:
-                rank = 2
+                continue
             item_class = (data.get("item_class") or {}).get("name") or {}
             quality = (data.get("quality") or {}).get("type", "")
             matches.append(
@@ -368,22 +357,47 @@ class BlizzardForeverAuctionClient:
                         "id": item_id,
                         "name": display_name,
                         "quality": quality,
-                        "class": item_class.get(locale)
-                                 or item_class.get("es_ES")
-                                 or item_class.get("en_US")
-                                 or "",
+                        "class": (
+                                item_class.get(locale)
+                                or item_class.get("es_ES")
+                                or item_class.get("en_US")
+                                or ""
+                        ),
                     },
                 )
             )
 
-        strict = [pair for pair in matches if pair[0] <= 1]
-        filtered = strict if strict else matches
-        filtered.sort(key=lambda pair: (pair[0], pair[1]["id"]))
+        matches.sort(key=lambda pair: (pair[0], pair[1]["id"]))
+        return [item for _, item in matches[:limit]], None
+
+    def search_items_by_name(
+            self, query: str, locale: str = "es_MX", limit: int = 10
+    ) -> dict[str, Any]:
+        """Search items in Blizzard static-forever-us namespace by name."""
+        cleaned = query.strip()
+        if not cleaned:
+            return _error(
+                "empty_query",
+                "Falta el nombre del ítem a buscar.",
+                "Ingresa un nombre en español o inglés (ej. 'Loto negro').",
+            )
+
+        items, err = self._search_items_raw(cleaned, locale, limit)
+        if err is not None:
+            return err
+
+        used_locale = locale
+        if not items and locale != "en_US":
+            fallback_items, fallback_err = self._search_items_raw(cleaned, "en_US", limit)
+            if fallback_err is None and fallback_items:
+                items = fallback_items
+                used_locale = "en_US"
+
         return {
             "ok": True,
             "query": cleaned,
-            "locale": locale,
-            "items": [item for _, item in filtered[:limit]],
+            "locale": used_locale,
+            "items": items,
         }
 
 
