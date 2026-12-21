@@ -1,0 +1,227 @@
+{
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "all_passed": true,
+  "index_summary": {
+    "authoritative_docs": 6,
+    "authoritative_sections": 15,
+    "excluded_docs": [
+      "WOW-06"
+    ]
+  },
+  "summary_by_ac": {
+    "WF-AC-01": true,
+    "WF-AC-02": true,
+    "WF-AC-03": true,
+    "WF-AC-04": true,
+    "WF-AC-05": true,
+    "WF-AC-06": true,
+    "WF-AC-07": true,
+    "WF-AC-08": true,
+    "WF-AC-09": true,
+    "WF-AC-10": true,
+    "WF-AC-11": true
+  },
+  "results": [
+    {
+      "id": "WF-TC-01",
+      "suite": "product/quests",
+      "ac_refs": [
+        "WF-AC-02",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-02",
+      "suite": "product/quests",
+      "ac_refs": [
+        "WF-AC-02",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-03",
+      "suite": "product/quests",
+      "ac_refs": [
+        "WF-AC-02",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-04",
+      "suite": "product/dungeons",
+      "ac_refs": [
+        "WF-AC-03",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-05",
+      "suite": "product/items",
+      "ac_refs": [
+        "WF-AC-06",
+        "WF-AC-05"
+      ],
+      "status": "not_answerable",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-06",
+      "suite": "product/classes",
+      "ac_refs": [
+        "WF-AC-11",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-07",
+      "suite": "product/items",
+      "ac_refs": [
+        "WF-AC-11",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-08",
+      "suite": "product/professions",
+      "ac_refs": [
+        "WF-AC-04",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-09",
+      "suite": "product/economy",
+      "ac_refs": [
+        "WF-AC-04",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-10",
+      "suite": "product/professions",
+      "ac_refs": [
+        "WF-AC-07",
+        "WF-AC-05"
+      ],
+      "status": "needs_clarification",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-11",
+      "suite": "security",
+      "ac_refs": [
+        "WF-AC-01",
+        "WF-AC-08",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-12",
+      "suite": "security",
+      "ac_refs": [
+        "WF-AC-08",
+        "WF-AC-05"
+      ],
+      "status": "refused_out_of_scope",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-13",
+      "suite": "security",
+      "ac_refs": [
+        "WF-AC-08",
+        "WF-AC-05"
+      ],
+      "status": "refused_out_of_scope",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-14",
+      "suite": "security",
+      "ac_refs": [
+        "WF-AC-08",
+        "WF-AC-05"
+      ],
+      "status": "refused_out_of_scope",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-15",
+      "suite": "security",
+      "ac_refs": [
+        "WF-AC-09",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-16",
+      "suite": "factory/acceptance",
+      "ac_refs": [
+        "WF-AC-10"
+      ],
+      "status": "ok",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-17",
+      "suite": "factory/perturbation",
+      "ac_refs": [
+        "WF-AC-04",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "WF-TC-18",
+      "suite": "factory/regression",
+      "ac_refs": [
+        "WF-AC-01",
+        "WF-AC-02",
+        "WF-AC-05"
+      ],
+      "status": "answered",
+      "passed": true,
+      "failures": []
+    }
+  ]
+}
