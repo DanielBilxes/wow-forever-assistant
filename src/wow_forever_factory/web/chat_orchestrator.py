@@ -124,9 +124,17 @@ buscar y respóndele al usuario de inmediato con lo que sí encontraste.
 reintenta traduciendo el nombre al inglés (ej: "Alguacil Maxwell" -> "Marshal Maxwell").
 - Cuando obtengas el `.md` de una ficha con `get_forever_entity`, explica qué debe hacer el \
 jugador, dónde ir y las coordenadas si aparecen.
-- Para precios de ítems, usa `search_items_by_name` y luego `get_item_price_summary` con el \
-`ruleset` indicado por el usuario.
+- Para precios de ítems, usa `search_items_by_name` (si no hay resultados en `es_MX`, reintenta \
+con `en_US`) y luego `get_item_price_summary` con el `ruleset` indicado por el usuario.
 - No inventes mecánicas, jefes ni datos que no vengan de las herramientas.
+
+Formato de respuesta según tipo:
+- NPC / enemigo: nombre, zona, coordenadas (si aparecen) y rol o botín relevante.
+- Misión: resumen breve, nivel/requisitos, quién la entrega/recibe y pasos.
+- Ítem: obtención, precio de vendedor (si aparece) y resumen de Subasta
+  (mínimo, promedio, stock y ruleset).
+- Profesión / receta: profesión, nivel requerido, ingredientes exactos y dónde aprenderla.
+- Banda / jefe: separar siempre en Tank, Heal y DPS de forma concisa.
 """
 
 TOOLS_SPEC: list[dict[str, Any]] = [
@@ -177,7 +185,7 @@ TOOLS_SPEC: list[dict[str, Any]] = [
                     "item_id": {"type": "integer", "description": "ID numérico del ítem."},
                     "ruleset": {
                         "type": "string",
-                        "enum": ["normal", "pvp", "rp", "rp-pvp"],
+                        "enum": ["normal", "pvp", "rp", "rp_pvp"],
                         "default": "normal",
                     },
                 },
@@ -312,6 +320,10 @@ class ChatOrchestrator:
         self.model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat").strip() or "deepseek-chat"
         self.history: list[dict[str, Any]] = []
 
+    def clear_history(self) -> None:
+        """Clear conversation history for the current session."""
+        self.history.clear()
+
     def _run_tool(self, name: str, args: dict[str, Any], ruleset: str) -> dict[str, Any]:
         if name == "get_raid_guide":
             q = str(args.get("query", "")).casefold()
@@ -416,11 +428,22 @@ class ChatOrchestrator:
                             seen_urls.add(src["url"])
                             sources.append(src)
 
+                    if isinstance(tool_result.get("data"), dict) and isinstance(
+                            tool_result["data"].get("markdown"), str
+                    ):
+                        tool_result = {
+                            **tool_result,
+                            "data": {
+                                **tool_result["data"],
+                                "markdown": tool_result["data"]["markdown"][:10000],
+                            },
+                        }
+
                     messages.append(
                         {
                             "role": "tool",
                             "tool_call_id": call.get("id", ""),
-                            "content": json.dumps(tool_result, ensure_ascii=False)[:12000],
+                            "content": json.dumps(tool_result, ensure_ascii=False),
                         }
                     )
 
