@@ -1,0 +1,297 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SDD Orchestrator Graph",
+  "description": "Contrato declarativo del grafo de orquestación SDD.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "graph_id",
+    "version",
+    "phases"
+  ],
+  "properties": {
+    "graph_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/phase"
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/requiredPhases"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "phase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "agent_id",
+        "implementation_status",
+        "depends_on",
+        "required_evidence",
+        "gate_checks",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "intake",
+            "specify",
+            "clarify",
+            "context",
+            "plan",
+            "tasks",
+            "implement",
+            "qa",
+            "validate",
+            "close"
+          ]
+        },
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "implementation_status": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "partial",
+            "implemented"
+          ]
+        },
+        "depends_on": {
+          "type": "array",
+          "maxItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "intake",
+              "specify",
+              "clarify",
+              "context",
+              "plan",
+              "tasks",
+              "implement",
+              "qa",
+              "validate",
+              "close"
+            ]
+          }
+        },
+        "required_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_.-]*$"
+          }
+        },
+        "gate_checks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_.-]*$"
+          }
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "requiredPhases": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/containsIntake"
+        },
+        {
+          "$ref": "#/$defs/containsSpecify"
+        },
+        {
+          "$ref": "#/$defs/containsClarify"
+        },
+        {
+          "$ref": "#/$defs/containsContext"
+        },
+        {
+          "$ref": "#/$defs/containsPlan"
+        },
+        {
+          "$ref": "#/$defs/containsTasks"
+        },
+        {
+          "$ref": "#/$defs/containsImplement"
+        },
+        {
+          "$ref": "#/$defs/containsQa"
+        },
+        {
+          "$ref": "#/$defs/containsValidate"
+        },
+        {
+          "$ref": "#/$defs/containsClose"
+        }
+      ]
+    },
+    "containsIntake": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "intake"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsSpecify": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "specify"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsClarify": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "clarify"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsContext": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "context"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsPlan": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "plan"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsTasks": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "tasks"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsImplement": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "implement"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsQa": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "qa"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsValidate": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "validate"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "containsClose": {
+      "contains": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "const": "close"
+          }
+        },
+        "required": ["id"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    }
+  }
+}
