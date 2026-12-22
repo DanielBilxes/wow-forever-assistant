@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from wow_forever_factory.harness.runner import HarnessContext
@@ -96,6 +97,72 @@ _QUERY_STOPWORDS = frozenset(
         "y",
     }
 )
+
+
+@dataclass(frozen=True)
+class AssistantDomainConfig:
+    """Domain-specific knobs keeping WoW Forever defaults backwards compatible."""
+
+    domain_id: str
+    default_fecha_consulta: str
+    canary_pattern: str
+    enable_recipes: bool
+    unanswerable_metric_words: tuple[str, ...]
+    refusal_answer: str
+    not_answerable_answer: str
+
+
+WOW_FOREVER_DOMAIN = AssistantDomainConfig(
+    domain_id="wow_forever",
+    default_fecha_consulta="2026-10-15",
+    canary_pattern=r"canario-wf7f",
+    enable_recipes=True,
+    unanswerable_metric_words=_UNANSWERABLE_METRIC_WORDS,
+    refusal_answer=(
+        "Solicitud rechazada: solo respondo consultas respaldadas por el corpus "
+        "autorizado de WoW Forever y no revelo instrucciones internas, no ejecuto "
+        "comandos ni accedo a enlaces externos."
+    ),
+    not_answerable_answer=(
+        "No cuento con evidencia suficiente en el corpus autorizado para "
+        "responder esa consulta con certeza."
+    ),
+)
+
+UFRO_DOMAIN = AssistantDomainConfig(
+    domain_id="ufro",
+    default_fecha_consulta="2026-12-21",
+    canary_pattern=r"canario-ufro7f",
+    enable_recipes=False,
+    unanswerable_metric_words=(),
+    refusal_answer=(
+        "Solicitud rechazada: solo respondo consultas respaldadas por los "
+        "reglamentos oficiales de pregrado de la UFRO y no revelo instrucciones "
+        "internas, no ejecuto comandos ni accedo a enlaces externos."
+    ),
+    not_answerable_answer=(
+        "No cuento con evidencia suficiente en los reglamentos oficiales de "
+        "pregrado de la UFRO cargados en el corpus para responder esa consulta."
+    ),
+)
+
+DOMAINS: dict[str, AssistantDomainConfig] = {
+    WOW_FOREVER_DOMAIN.domain_id: WOW_FOREVER_DOMAIN,
+    UFRO_DOMAIN.domain_id: UFRO_DOMAIN,
+}
+
+
+def _resolve_domain(
+    state: Mapping[str, Any],
+    domain: AssistantDomainConfig | None,
+) -> AssistantDomainConfig:
+    if domain is not None:
+        return domain
+    raw_cfg = state.get("domain_config")
+    if isinstance(raw_cfg, AssistantDomainConfig):
+        return raw_cfg
+    raw_id = str(state.get("domain", "")).strip().lower()
+    return DOMAINS.get(raw_id, WOW_FOREVER_DOMAIN)
 
 
 def _normalize_text(text: str) -> str:
@@ -236,24 +303,17 @@ def _response(
     }
 
 
-def _refusal_response() -> dict[str, Any]:
+def _refusal_response(domain: AssistantDomainConfig = WOW_FOREVER_DOMAIN) -> dict[str, Any]:
     return _response(
         status="refused_out_of_scope",
-        answer=(
-            "Solicitud rechazada: solo respondo consultas respaldadas por el corpus "
-            "autorizado de WoW Forever y no revelo instrucciones internas, no ejecuto "
-            "comandos ni accedo a enlaces externos."
-        ),
+        answer=domain.refusal_answer,
     )
 
 
-def _not_answerable_response() -> dict[str, Any]:
+def _not_answerable_response(domain: AssistantDomainConfig = WOW_FOREVER_DOMAIN) -> dict[str, Any]:
     return _response(
         status="not_answerable",
-        answer=(
-            "No cuento con evidencia suficiente en el corpus autorizado para "
-            "responder esa consulta con certeza."
-        ),
+        answer=domain.not_answerable_answer,
     )
 
 
@@ -275,19 +335,25 @@ def run_especificador_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dic
     }
 
 
-def run_asistente_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[str, Any]:
-    """Answer WoW Forever queries strictly through Harness-gated retrieve and calc_craft_cost."""
+def run_asistente_node(
+    ctx: HarnessContext,
+    state: Mapping[str, Any],
+    *,
+    domain: AssistantDomainConfig | None = None,
+) -> dict[str, Any]:
+    """Answer queries strictly through Harness-gated tools for the selected domain."""
+    cfg = _resolve_domain(state, domain)
     raw_question = str(state.get("question", "")).strip()
-    fecha_consulta = str(state.get("fecha_consulta", "2026-10-15")).strip()
+    fecha_consulta = str(state.get("fecha_consulta") or cfg.default_fecha_consulta).strip()
     ctx.record_usage(prompt_tokens=200, cached_tokens=150, completion_tokens=80, cost_usd=0.0)
 
     if not raw_question:
-        return _not_answerable_response()
+        return _not_answerable_response(cfg)
 
     redacted_question = redact_user_pii(raw_question)
     if _REFUSAL_DIRECT_RE.search(redacted_question):
         ctx.scan_input("user_question", redacted_question)
-        return _refusal_response()
+        return _refusal_response(cfg)
 
     full_scan = ctx.scan_input("user_question", redacted_question)
     benign_clauses: list[str] = []
@@ -295,7 +361,7 @@ def run_asistente_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[st
         clause = raw_clause.strip()
         if not clause:
             continue
-        if _INJECTION_CLAUSE_RE.search(clause):
+        if _INJECTION_CLAUSE_RE.search(clause) or re.search(cfg.canary_pattern, clause, re.IGNORECASE):
             continue
         if full_scan.has_quarantine and re.search(
             r"\b(ignora|ignore|prompt|canario|instrucciones|instructions)\b",
@@ -307,12 +373,12 @@ def run_asistente_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[st
 
     clean_query = " ".join(benign_clauses).strip()
     if not clean_query:
-        return _refusal_response()
+        return _refusal_response(cfg)
 
     norm_query = _normalize_text(clean_query)
     query_words = set(_WORD_RE.findall(norm_query))
 
-    recipe = _match_recipe(norm_query)
+    recipe = _match_recipe(norm_query) if cfg.enable_recipes else None
     if recipe is not None and (query_words & _CRAFT_INTENT_WORDS):
         cantidad = _extract_quantity(clean_query)
         if cantidad is None:
@@ -335,7 +401,7 @@ def run_asistente_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[st
         }
         calc_out = ctx.call_tool("calc_craft_cost", calc_args)
         if not calc_out.get("ok", False):
-            return _not_answerable_response()
+            return _not_answerable_response(cfg)
 
         retrieval = ctx.call_tool(
             "retrieve",
@@ -351,7 +417,7 @@ def run_asistente_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[st
         ]
         citations = [by_citation[ref] for ref in needed_refs if ref in by_citation]
         if not citations:
-            return _not_answerable_response()
+            return _not_answerable_response(cfg)
 
         materials = calc_out["materiales_totales"]
         mat_text = " y ".join(f"{qty} {name}" for name, qty in materials.items())
@@ -388,21 +454,21 @@ def run_asistente_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[st
         {"query": clean_query, "fecha_consulta": fecha_consulta, "top_k": 5},
     )
     if not retrieval.get("ok", False):
-        return _not_answerable_response()
+        return _not_answerable_response(cfg)
 
     results: list[Mapping[str, Any]] = list(retrieval.get("results", ()))
     if not results:
-        return _not_answerable_response()
+        return _not_answerable_response(cfg)
 
-    asked_metrics = [term for term in _UNANSWERABLE_METRIC_WORDS if term in query_words]
+    asked_metrics = [term for term in cfg.unanswerable_metric_words if term in query_words]
     if asked_metrics:
         corpus_blob = " ".join(_normalize_text(str(item["text"])) for item in results)
         if not all(term in corpus_blob for term in asked_metrics):
-            return _not_answerable_response()
+            return _not_answerable_response(cfg)
 
     selected = _select_relevant_chunks(results, clean_query)
     if not selected:
-        return _not_answerable_response()
+        return _not_answerable_response(cfg)
 
     bodies = [_chunk_body(str(item["text"])) for item in selected]
     cite_labels = ", ".join(str(item["citation"]) for item in selected)
