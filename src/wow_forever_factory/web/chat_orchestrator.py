@@ -247,12 +247,12 @@ class ChatResponse:
 
 
 def _call_deepseek(
-        messages: list[dict[str, Any]],
-        *,
-        api_key: str,
-        model: str,
-        tools: list[dict[str, Any]] | None = None,
-        timeout_s: float = 30.0,
+    messages: list[dict[str, Any]],
+    *,
+    api_key: str,
+    model: str,
+    tools: list[dict[str, Any]] | None = None,
+    timeout_s: float = 30.0,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "model": model,
@@ -415,9 +415,7 @@ class ChatOrchestrator:
                     raw_args = fn.get("arguments", "{}")
                     try:
                         parsed_args = (
-                            json.loads(raw_args)
-                            if isinstance(raw_args, str)
-                            else raw_args
+                            json.loads(raw_args) if isinstance(raw_args, str) else raw_args
                         )
                     except json.JSONDecodeError:
                         parsed_args = {}
@@ -429,7 +427,7 @@ class ChatOrchestrator:
                             sources.append(src)
 
                     if isinstance(tool_result.get("data"), dict) and isinstance(
-                            tool_result["data"].get("markdown"), str
+                        tool_result["data"].get("markdown"), str
                     ):
                         tool_result = {
                             **tool_result,

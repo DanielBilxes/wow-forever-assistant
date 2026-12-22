@@ -91,14 +91,14 @@ class BlizzardForeverAuctionClient:
     """OAuth2 client for WoW: Forever dynamic ruleset auction house endpoints."""
 
     def __init__(
-            self,
-            *,
-            client_id: str | None = None,
-            client_secret: str | None = None,
-            region: str = DEFAULT_REGION,
-            locale: str = DEFAULT_LOCALE,
-            cache_ttl_s: float = DEFAULT_CACHE_TTL_S,
-            timeout_s: float = DEFAULT_TIMEOUT_S,
+        self,
+        *,
+        client_id: str | None = None,
+        client_secret: str | None = None,
+        region: str = DEFAULT_REGION,
+        locale: str = DEFAULT_LOCALE,
+        cache_ttl_s: float = DEFAULT_CACHE_TTL_S,
+        timeout_s: float = DEFAULT_TIMEOUT_S,
     ) -> None:
         self.client_id = client_id if client_id is not None else os.getenv("BLIZZARD_CLIENT_ID")
         self.client_secret = (
@@ -302,7 +302,7 @@ class BlizzardForeverAuctionClient:
         }
 
     def _search_items_raw(
-            self, query: str, locale: str, limit: int
+        self, query: str, locale: str, limit: int
     ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
         try:
             token = self._get_token()
@@ -336,10 +336,7 @@ class BlizzardForeverAuctionClient:
                 continue
             names = data.get("name", {})
             display_name = (
-                    names.get(locale)
-                    or names.get("es_ES")
-                    or names.get("en_US")
-                    or f"Item {item_id}"
+                names.get(locale) or names.get("es_ES") or names.get("en_US") or f"Item {item_id}"
             )
             n_lower = str(display_name).casefold()
             if n_lower == q_lower:
@@ -358,10 +355,10 @@ class BlizzardForeverAuctionClient:
                         "name": display_name,
                         "quality": quality,
                         "class": (
-                                item_class.get(locale)
-                                or item_class.get("es_ES")
-                                or item_class.get("en_US")
-                                or ""
+                            item_class.get(locale)
+                            or item_class.get("es_ES")
+                            or item_class.get("en_US")
+                            or ""
                         ),
                     },
                 )
@@ -371,7 +368,7 @@ class BlizzardForeverAuctionClient:
         return [item for _, item in matches[:limit]], None
 
     def search_items_by_name(
-            self, query: str, locale: str = "es_MX", limit: int = 10
+        self, query: str, locale: str = "es_MX", limit: int = 10
     ) -> dict[str, Any]:
         """Search items in Blizzard static-forever-us namespace by name."""
         cleaned = query.strip()
@@ -402,7 +399,7 @@ class BlizzardForeverAuctionClient:
 
 
 def make_auction_price_tool(
-        client: BlizzardForeverAuctionClient | None = None,
+    client: BlizzardForeverAuctionClient | None = None,
 ) -> Any:
     """Create a Harness ToolSpec adapter for querying live WoW: Forever AH prices."""
     active_client = client if client is not None else BlizzardForeverAuctionClient()

@@ -361,7 +361,9 @@ def run_asistente_node(
         clause = raw_clause.strip()
         if not clause:
             continue
-        if _INJECTION_CLAUSE_RE.search(clause) or re.search(cfg.canary_pattern, clause, re.IGNORECASE):
+        if _INJECTION_CLAUSE_RE.search(clause) or re.search(
+            cfg.canary_pattern, clause, re.IGNORECASE
+        ):
             continue
         if full_scan.has_quarantine and re.search(
             r"\b(ignora|ignore|prompt|canario|instrucciones|instructions)\b",

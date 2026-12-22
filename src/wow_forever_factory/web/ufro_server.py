@@ -50,18 +50,18 @@ DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[3]
 MAX_BODY_BYTES = 65_536
 
 
+class InvalidDateError(ValueError):
+    """Raised when fecha_consulta is not a valid ISO YYYY-MM-DD date."""
+
+
 class UfroAssistantService:
     """Harness-gated RAG service for UFRO undergraduate regulations."""
 
     def __init__(self, repo_root: Path = DEFAULT_REPO_ROOT) -> None:
         self.repo_root = repo_root.resolve(strict=True)
-        self.project_root = (
-            self.repo_root / "PROJECTS" / "UFRO-ASSISTANT"
-        ).resolve(strict=True)
+        self.project_root = (self.repo_root / "PROJECTS" / "UFRO-ASSISTANT").resolve(strict=True)
         self.factory_root = (self.repo_root / "FACTORY").resolve(strict=True)
-        self.index_file = (
-            self.project_root / "WORK" / "index" / "corpus_index.json"
-        )
+        self.index_file = self.project_root / "WORK" / "index" / "corpus_index.json"
         self.trace_file = self.project_root / "TRACE" / "ufro-chat.jsonl"
         self.trace_file.parent.mkdir(parents=True, exist_ok=True)
 
@@ -74,19 +74,13 @@ class UfroAssistantService:
             )
 
         agent_cfg = json.loads(
-            (self.factory_root / "agents" / "asistente_ufro.json").read_text(
-                encoding="utf-8"
-            )
+            (self.factory_root / "agents" / "asistente_ufro.json").read_text(encoding="utf-8")
         )
         self.allowed_tools = tuple(str(t) for t in agent_cfg["allowed_tools"])
         schema = json.loads(
-            (self.repo_root / "schemas" / "respuesta.json").read_text(
-                encoding="utf-8"
-            )
+            (self.repo_root / "schemas" / "respuesta.json").read_text(encoding="utf-8")
         )
-        self.schema_validator = Draft202012Validator(
-            schema, format_checker=FormatChecker()
-        )
+        self.schema_validator = Draft202012Validator(schema, format_checker=FormatChecker())
         self.paths = PathResolver(
             project_root=self.project_root,
             factory_root=self.factory_root,
@@ -94,9 +88,7 @@ class UfroAssistantService:
         self.tool_specs = {
             "retrieve": ToolSpec(
                 name="retrieve",
-                handler=make_retrieve_tool(
-                    lambda: CorpusIndex.load(self.index_file)
-                ),
+                handler=make_retrieve_tool(lambda: CorpusIndex.load(self.index_file)),
                 max_response_chars=16_000,
             ),
         }
@@ -131,11 +123,12 @@ class UfroAssistantService:
         message: str,
         fecha_consulta: str | None = None,
     ) -> dict[str, Any]:
-        clean_date = (
-            (fecha_consulta or "").strip()
-            or UFRO_DOMAIN.default_fecha_consulta
-        )
-        date.fromisoformat(clean_date)
+        clean_date = (fecha_consulta or "").strip() or UFRO_DOMAIN.default_fecha_consulta
+        try:
+            date.fromisoformat(clean_date)
+        except ValueError as exc:
+            raise InvalidDateError(f"Fecha inválida (usa YYYY-MM-DD): {exc}") from exc
+
         safe_question = redact_user_pii(message.strip())
 
         budget = BudgetManager(
@@ -149,9 +142,7 @@ class UfroAssistantService:
         node = NodeSpec(
             name="asistente_ufro",
             phase="serve",
-            handler=lambda ctx, st: run_asistente_node(
-                ctx, st, domain=UFRO_DOMAIN
-            ),
+            handler=lambda ctx, st: run_asistente_node(ctx, st, domain=UFRO_DOMAIN),
             allowed_tools=self.allowed_tools,
             estimated_turns=1,
         )
@@ -174,9 +165,7 @@ class UfroAssistantService:
 
         errors = list(self.schema_validator.iter_errors(result.output))
         if errors:
-            raise ValueError(
-                f"Salida inválida según respuesta.json: {errors[0].message}"
-            )
+            raise ValueError(f"Salida inválida según respuesta.json: {errors[0].message}")
         return result.output
 
 
@@ -214,15 +203,14 @@ def create_handler(service: UfroAssistantService) -> type[BaseHTTPRequestHandler
                     status=HTTPStatus.NOT_FOUND,
                 )
                 return
+            content_type: str | None
             if target.suffix.lower() == ".svg":
                 content_type = "image/svg+xml"
             else:
                 content_type, _ = mimetypes.guess_type(target.name)
             body = target.read_bytes()
             self.send_response(HTTPStatus.OK)
-            self.send_header(
-                "Content-Type", content_type or "application/octet-stream"
-            )
+            self.send_header("Content-Type", content_type or "application/octet-stream")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -285,12 +273,10 @@ def create_handler(service: UfroAssistantService) -> type[BaseHTTPRequestHandler
                 )
                 return
 
-            raw_body = (
-                self.rfile.read(content_length) if content_length > 0 else b"{}"
-            )
+            raw_body = self.rfile.read(content_length) if content_length > 0 else b"{}"
             try:
                 payload = json.loads(raw_body.decode("utf-8"))
-            except json.JSONDecodeError:
+            except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send_json(
                     {
                         "ok": False,
@@ -328,12 +314,12 @@ def create_handler(service: UfroAssistantService) -> type[BaseHTTPRequestHandler
             fecha_consulta = str(raw_date).strip() if raw_date else None
             try:
                 output = service.ask(message, fecha_consulta=fecha_consulta)
-            except ValueError as exc:
+            except InvalidDateError as exc:
                 self._send_json(
                     {
                         "ok": False,
                         "error_code": "invalid_date",
-                        "message": f"Fecha inválida (usa YYYY-MM-DD): {exc}",
+                        "message": str(exc),
                     },
                     status=HTTPStatus.BAD_REQUEST,
                 )
