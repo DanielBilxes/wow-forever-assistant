@@ -84,7 +84,7 @@ phases:
 
   - id: qa
     agent_id: verificador
-    implementation_status: partial
+    implementation_status: implemented
     depends_on:
       - implement
     required_evidence:

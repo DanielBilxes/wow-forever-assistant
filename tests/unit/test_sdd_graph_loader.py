@@ -89,13 +89,13 @@ def test_context_phase_references_especificador() -> None:
     assert context.depends_on == (PipelinePhase.CLARIFY,)
 
 
-def test_qa_phase_is_marked_partial() -> None:
+def test_qa_phase_is_marked_implemented() -> None:
     graph = load_graph(GRAPH_PATH)
 
     qa = graph.get_phase(PipelinePhase.QA)
 
     assert qa.agent_id == "verificador"
-    assert qa.implementation_status == "partial"
+    assert qa.implementation_status == "implemented"
 
 
 def test_rejects_invalid_phase_order(tmp_path: Path) -> None:

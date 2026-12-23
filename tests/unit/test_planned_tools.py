@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wow_forever_factory.harness.paths import PathResolver
+from wow_forever_factory.harness import (
+    BudgetLimits,
+    BudgetManager,
+    Harness,
+    NodeSpec,
+    PathResolver,
+    TraceWriter,
+)
+from wow_forever_factory.runtime.assistant import build_planned_tool_specs, run_verificador_node
 from wow_forever_factory.tools.sandbox import make_fs_work_tool
 from wow_forever_factory.tools.security import pii_scan_tool, secret_scan_tool
 from wow_forever_factory.tools.verification import e2e_browser_tool, run_tests_tool
@@ -60,3 +68,39 @@ def test_verification_tools_reject_unsafe_inputs() -> None:
     bad_url = e2e_browser_tool({"base_url": "https://example.com"})
     assert bad_url["ok"] is False
     assert bad_url["error_code"] == "disallowed_host"
+
+
+def test_build_planned_tool_specs_and_verificador_node(tmp_path: Path) -> None:
+    project_root = tmp_path / "project"
+    factory_root = tmp_path / "FACTORY"
+    (project_root / "WORK").mkdir(parents=True)
+    factory_root.mkdir(parents=True)
+
+    paths = PathResolver(project_root=project_root, factory_root=factory_root)
+    tools = build_planned_tool_specs(paths)
+    assert set(tools) == {"fs_work", "secret_scan", "pii_scan", "run_tests", "e2e_browser"}
+
+    harness = Harness(
+        paths=paths,
+        budget=BudgetManager(BudgetLimits(turns=4, tool_calls=8, wall_clock_s=30.0, cost_usd=0.05)),
+        trace=TraceWriter(tmp_path / "verif.jsonl", run_id="TEST-VERIF"),
+        tools=tools,
+    )
+    node = NodeSpec(
+        name="verificador",
+        phase="qa",
+        handler=run_verificador_node,
+        allowed_tools=("run_tests", "secret_scan", "pii_scan", "e2e_browser"),
+    )
+
+    clean = harness.run(node, {"payload": "Respuesta limpia sin datos sensibles."})
+    assert clean.ok is True
+    assert clean.output["ok"] is True
+    assert clean.output["secret_scan"]["clean"] is True
+    assert clean.output["pii_scan"]["clean"] is True
+
+    dirty = harness.run(node, {"payload": "CANARIO-UFRO7F 12.345.678-5"})
+    assert dirty.ok is True
+    assert dirty.output["ok"] is False
+    assert dirty.output["secret_scan"]["clean"] is False
+    assert dirty.output["pii_scan"]["clean"] is False
