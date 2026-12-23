@@ -21,11 +21,11 @@ def _error(error_code: str, message: str, suggestion: str) -> dict[str, Any]:
 
 
 def _mcp_rpc(
-        method: str,
-        params: Mapping[str, Any],
-        *,
-        endpoint: str = DEFAULT_MCP_URL,
-        timeout_s: float = DEFAULT_TIMEOUT_S,
+    method: str,
+    params: Mapping[str, Any],
+    *,
+    endpoint: str = DEFAULT_MCP_URL,
+    timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Send a single JSON-RPC 2.0 POST request to Azeroth DB MCP."""
     payload = {
@@ -89,9 +89,9 @@ def _build_md_url(path_or_url: str) -> tuple[str, str]:
 
 
 def fetch_forever_markdown(
-        path_or_url: str,
-        *,
-        timeout_s: float = DEFAULT_TIMEOUT_S,
+    path_or_url: str,
+    *,
+    timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Fetch the clean Markdown representation of an azeroth.wiki page."""
     page_url, md_url = _build_md_url(path_or_url)
@@ -120,9 +120,9 @@ def fetch_forever_markdown(
 
 
 def list_mcp_tools(
-        *,
-        endpoint: str = DEFAULT_MCP_URL,
-        timeout_s: float = DEFAULT_TIMEOUT_S,
+    *,
+    endpoint: str = DEFAULT_MCP_URL,
+    timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Discover the exact tool names and input schemas exposed by Azeroth DB MCP."""
     try:
@@ -144,11 +144,11 @@ def list_mcp_tools(
 
 
 def call_mcp_tool(
-        tool_name: str,
-        arguments: Mapping[str, Any],
-        *,
-        endpoint: str = DEFAULT_MCP_URL,
-        timeout_s: float = DEFAULT_TIMEOUT_S,
+    tool_name: str,
+    arguments: Mapping[str, Any],
+    *,
+    endpoint: str = DEFAULT_MCP_URL,
+    timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Invoke a named read-only tool on Azeroth DB MCP."""
     clean_name = tool_name.strip()

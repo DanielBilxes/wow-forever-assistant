@@ -53,9 +53,7 @@ def test_resolve_ruleset_id_env_override(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_fetch_ruleset_auctions_flattens_nested_houses_and_caches() -> None:
-    client = BlizzardForeverAuctionClient(
-        client_id="fake", client_secret="fake", cache_ttl_s=300
-    )
+    client = BlizzardForeverAuctionClient(client_id="fake", client_secret="fake", cache_ttl_s=300)
 
     def fake_api_get(path: str) -> dict:
         if path == "/data/wow/ruleset/2/auctions/":
@@ -66,17 +64,9 @@ def test_fetch_ruleset_auctions_flattens_nested_houses_and_caches() -> None:
                 ]
             }
         if path == "/data/wow/ruleset/2/auctions/110":
-            return {
-                "auctions": [
-                    {"id": 1, "item": {"id": 11287}, "buyout": 2435, "quantity": 1}
-                ]
-            }
+            return {"auctions": [{"id": 1, "item": {"id": 11287}, "buyout": 2435, "quantity": 1}]}
         if path == "/data/wow/ruleset/2/auctions/113":
-            return {
-                "auctions": [
-                    {"id": 2, "item": {"id": 11287}, "buyout": 125, "quantity": 1}
-                ]
-            }
+            return {"auctions": [{"id": 2, "item": {"id": 11287}, "buyout": 125, "quantity": 1}]}
         raise AssertionError(f"Ruta inesperada: {path}")
 
     with patch.object(client, "_api_get", side_effect=fake_api_get) as mock_get:

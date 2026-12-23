@@ -52,3 +52,9 @@ OUTPUT/*
 # Local traces
 TRACE/*
 !TRACE/.gitkeep
+
+# Generated project runtime traces and work indexes
+PROJECTS/*/TRACE/*
+!PROJECTS/*/TRACE/.gitkeep
+PROJECTS/*/WORK/*
+!PROJECTS/*/WORK/.gitkeep

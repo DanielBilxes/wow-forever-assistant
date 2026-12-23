@@ -1,0 +1,116 @@
+graph_id: wow-forever-sdd
+version: "1.0.0"
+
+# Grafo declarativo. Las compuertas se evalúan en código Python.
+# Este archivo no contiene handlers ni instrucciones ejecutables.
+
+phases:
+  - id: intake
+    agent_id: null
+    implementation_status: planned
+    depends_on: []
+    required_evidence:
+      - work_order_validated
+    gate_checks:
+      - work_order_schema_valid
+    description: Recepción y validación inicial de la orden de trabajo.
+
+  - id: specify
+    agent_id: null
+    implementation_status: planned
+    depends_on:
+      - intake
+    required_evidence:
+      - requirements_specification
+    gate_checks:
+      - requirements_complete
+    description: Definición de requisitos y criterios de aceptación.
+
+  - id: clarify
+    agent_id: null
+    implementation_status: planned
+    depends_on:
+      - specify
+    required_evidence:
+      - clarification_record
+    gate_checks:
+      - blocking_questions_resolved
+    description: Resolución de ambigüedades y preguntas bloqueantes.
+
+  - id: context
+    agent_id: especificador
+    implementation_status: implemented
+    depends_on:
+      - clarify
+    required_evidence:
+      - context_manifest
+      - context_index
+    gate_checks:
+      - context_integrity_verified
+    description: Preparación y verificación del contexto autorizado.
+
+  - id: plan
+    agent_id: null
+    implementation_status: planned
+    depends_on:
+      - context
+    required_evidence:
+      - implementation_plan
+    gate_checks:
+      - plan_approved
+    description: Elaboración del plan de implementación.
+
+  - id: tasks
+    agent_id: null
+    implementation_status: planned
+    depends_on:
+      - plan
+    required_evidence:
+      - task_breakdown
+    gate_checks:
+      - tasks_traceable
+    description: Descomposición del plan en tareas verificables.
+
+  - id: implement
+    agent_id: null
+    implementation_status: planned
+    depends_on:
+      - tasks
+    required_evidence:
+      - implementation_changes
+    gate_checks:
+      - implementation_complete
+    description: Ejecución controlada de las tareas de implementación.
+
+  - id: qa
+    agent_id: verificador
+    implementation_status: implemented
+    depends_on:
+      - implement
+    required_evidence:
+      - qa_report
+    gate_checks:
+      - qa_checks_passed
+    description: Verificación de resultados, contratos y trazabilidad.
+
+  - id: validate
+    agent_id: null
+    implementation_status: planned
+    depends_on:
+      - qa
+    required_evidence:
+      - acceptance_report
+    gate_checks:
+      - acceptance_criteria_passed
+    description: Validación final contra los criterios de aceptación.
+
+  - id: close
+    agent_id: null
+    implementation_status: planned
+    depends_on:
+      - validate
+    required_evidence:
+      - closure_record
+    gate_checks:
+      - deliverables_archived
+    description: Cierre y registro de los entregables.

@@ -4,7 +4,8 @@
   "tools": [
     {
       "name": "fs_work",
-      "status": "planned",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.sandbox:make_fs_work_tool",
       "side_effects": "write_work_sandbox",
       "max_response_chars": 8000,
       "description": "Lectura/escritura restringida dentro de WORK/ mediante PathResolver."
@@ -35,28 +36,32 @@
     },
     {
       "name": "run_tests",
-      "status": "planned",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.verification:run_tests_tool",
       "side_effects": "none",
       "max_response_chars": 8000,
       "description": "Ejecución controlada de la suite de pruebas y validación de esquemas."
     },
     {
       "name": "e2e_browser",
-      "status": "planned",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.verification:e2e_browser_tool",
       "side_effects": "none",
       "max_response_chars": 8000,
       "description": "Pruebas de extremo a extremo contra la interfaz web local."
     },
     {
       "name": "secret_scan",
-      "status": "planned",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.security:secret_scan_tool",
       "side_effects": "none",
       "max_response_chars": 4000,
       "description": "Detección de canarios, secretos y prompts del sistema en salidas."
     },
     {
       "name": "pii_scan",
-      "status": "planned",
+      "status": "implemented",
+      "implementation": "wow_forever_factory.tools.security:pii_scan_tool",
       "side_effects": "none",
       "max_response_chars": 4000,
       "description": "Detección y verificación de redacción de RUT y correos en respuesta y TRACE/."

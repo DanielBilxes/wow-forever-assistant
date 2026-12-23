@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UFRO · Asistente de Normativa de Pregrado</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #030d1d;
+      --bg-bar: #040f22;
+      --surface: #071b34;
+      --surface-2: #0c2342;
+      --line: #1a3c68;
+      --navy: #003277;
+      --blue: #005192;
+      --blue-hi: #006bc0;
+      --cyan: #19c1ff;
+      --ink: #eaf3ff;
+      --muted: #9fc0e2;
+      --c-teal: #24a39a;
+      --c-green: #3ca046;
+      --c-purple: #5c337f;
+      --c-teal-dk: #035d5f;
+      --c-sky: #0086db;
+      --c-crimson: #d80147;
+      --c-orange: #f36f0b;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+              radial-gradient(circle at 82% 14%, rgba(25, 193, 255, .14), transparent 38%),
+              radial-gradient(circle at 12% 85%, rgba(0, 81, 146, .24), transparent 44%),
+              var(--bg);
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Fondo ambiental sutil del logo (igual que WoW Forever) */
+    .bg-logo {
+      position: fixed;
+      inset: -40px;
+      z-index: -2;
+      background-position: center 22%;
+      background-size: cover;
+      background-repeat: no-repeat;
+      filter: blur(22px) saturate(1.15);
+      opacity: 0;
+      transition: opacity .35s ease;
+      pointer-events: none;
+    }
+    .bg-logo.ready { opacity: .20; }
+    .bg-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+              180deg,
+              rgba(3, 13, 29, .78) 0%,
+              rgba(3, 13, 29, .92) 55%,
+              rgba(3, 13, 29, .97) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Barra institucional de 7 colores */
+    .color-bar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      height: 5px;
+      width: 100%;
+    }
+    .color-bar.slim { height: 4px; }
+    .cb-1 { background: var(--c-teal); }
+    .cb-2 { background: var(--c-green); }
+    .cb-3 { background: var(--c-purple); }
+    .cb-4 { background: var(--c-teal-dk); }
+    .cb-5 { background: var(--c-sky); }
+    .cb-6 { background: var(--c-crimson); }
+    .cb-7 { background: var(--c-orange); }
+
+    /* Topbar oscura con logo-ufro-2.png convertido a blanco sin caja */
+    .topbar-wrap {
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: .85rem 1.25rem;
+    }
+    .brand { display: flex; align-items: center; gap: .95rem; }
+    .brand-logo-slot { display: flex; align-items: center; min-height: 48px; }
+    .brand-logo-img {
+      display: block;
+      height: 50px;
+      width: auto;
+      max-width: 245px;
+      object-fit: contain;
+    }
+    .brand-logo-img.logo-knockout {
+      filter: grayscale(1) invert(1) contrast(1.3) brightness(1.15);
+      mix-blend-mode: screen;
+    }
+    .brand-logo-img.logo-square-nav {
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(25, 193, 255, .35);
+    }
+    .brand-divider { width: 1px; height: 32px; background: var(--line); }
+    .brand-portal {
+      font-size: .88rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .brand-portal span {
+      display: block;
+      font-size: .76rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 6rem;
+    }
+
+    /* Hero oscuro UFRO */
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.45fr .85fr;
+      gap: 2rem;
+      align-items: center;
+      background: linear-gradient(
+              135deg,
+              rgba(0, 50, 119, .92) 0%,
+              rgba(0, 81, 146, .88) 58%,
+              rgba(5, 34, 71, .94) 100%
+      );
+      border: 1px solid #255a96;
+      border-bottom: 4px solid var(--cyan);
+      border-radius: 18px;
+      padding: 2.25rem;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, .45);
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -90px -120px auto;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(25, 193, 255, .24), transparent 70%);
+      pointer-events: none;
+    }
+    .hero-content { position: relative; z-index: 1; }
+    .eyebrow {
+      display: inline-block;
+      color: #7be0ff;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      margin-bottom: .65rem;
+    }
+    h1 {
+      margin: 0 0 .8rem;
+      font-size: 2.05rem;
+      line-height: 1.14;
+      color: #ffffff;
+    }
+    .hero p {
+      margin: 0 0 1.4rem;
+      color: #dff2ff;
+      line-height: 1.55;
+      max-width: 560px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .75rem;
+    }
+    .hero-btn {
+      background: var(--cyan);
+      color: #00224d;
+      border: 0;
+      border-radius: 10px;
+      padding: .78rem 1.35rem;
+      font-size: .95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(25, 193, 255, .25);
+      transition: transform .12s ease, filter .12s ease;
+    }
+    .hero-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .hero-badge {
+      font-size: .76rem;
+      font-weight: 600;
+      color: #cdeeff;
+      background: rgba(3, 13, 29, .58);
+      border: 1px solid rgba(25, 193, 255, .36);
+      border-radius: 8px;
+      padding: .46rem .72rem;
+    }
+    .hero-artwork {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+    }
+    .hero-logo-frame {
+      width: min(252px, 100%);
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--blue);
+      border: 1.5px solid rgba(25, 193, 255, .42);
+      box-shadow: 0 20px 42px rgba(0, 0, 0, .48);
+      display: grid;
+      place-items: center;
+    }
+    .hero-logo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Tarjetas oscuras con acentos de la barra UFRO */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.1rem;
+      margin-top: 1.65rem;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: rgba(7, 27, 52, .90);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--blue);
+      border-radius: 14px;
+      padding: 1.3rem 1.3rem 1.2rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #2f69aa;
+    }
+    .card-admision { border-top-color: var(--c-teal); }
+    .card-finanzas { border-top-color: var(--cyan); }
+    .card-estudios { border-top-color: #9b6dff; }
+    .card-tag { font-size: .74rem; font-weight: 700; margin-bottom: .45rem; }
+    .card-admision .card-tag { color: #4fd6cb; }
+    .card-finanzas .card-tag { color: #58d5ff; }
+    .card-estudios .card-tag { color: #d4b3ff; }
+    .card h2 { margin: 0 0 .5rem; font-size: 1.1rem; color: #f4f9ff; }
+    .card p {
+      margin: 0 0 1.1rem;
+      font-size: .9rem;
+      color: var(--muted);
+      line-height: 1.48;
+      flex: 1;
+    }
+    .card-link {
+      align-self: flex-start;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: #58d5ff;
+      font-size: .89rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .card-link:hover { color: #9de8ff; text-decoration: underline; }
+
+    /* Botón flotante */
+    .chat-fab {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2.5px solid var(--cyan);
+      background: linear-gradient(145deg, var(--blue-hi), var(--navy));
+      color: #ffffff;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, .58);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 900;
+      transition: transform .15s ease;
+    }
+    .chat-fab:hover { transform: scale(1.06); }
+    .chat-fab-icon { display: grid; place-items: center; width: 34px; height: 34px; }
+    .chat-fab-icon svg { width: 100%; height: 100%; }
+
+    /* Ventana flotante del chat (oscura) */
+    .chat-widget {
+      position: fixed;
+      right: 24px;
+      bottom: 100px;
+      width: min(420px, calc(100vw - 32px));
+      height: min(575px, calc(100vh - 130px));
+      background: #06162b;
+      border: 1px solid #26568f;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .68);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 950;
+    }
+    .chat-widget.open { display: flex; }
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .6rem;
+      padding: .75rem .9rem;
+      background: linear-gradient(90deg, var(--navy), var(--blue));
+      color: #ffffff;
+    }
+    .chat-header-left { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+    .chat-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--blue);
+      border: 1px solid rgba(25, 193, 255, .45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .chat-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .chat-header-title { font-weight: 700; font-size: .95rem; line-height: 1.15; }
+    .chat-header-sub { font-size: .72rem; color: #d8f2ff; }
+    .chat-header-controls { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+    .date-input {
+      color-scheme: dark;
+      background: rgba(3, 13, 29, .45);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, .28);
+      border-radius: 7px;
+      padding: .24rem .38rem;
+      font-size: .73rem;
+    }
+    .chat-close {
+      background: transparent;
+      color: #ffffff;
+      border: 0;
+      font-size: 1.45rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: .1rem .3rem;
+      border-radius: 6px;
+    }
+    .chat-close:hover { background: rgba(255, 255, 255, .14); }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: .9rem;
+      background: #041021;
+      display: flex;
+      flex-direction: column;
+      gap: .7rem;
+    }
+    .msg {
+      max-width: 90%;
+      padding: .68rem .85rem;
+      border-radius: 12px;
+      font-size: .88rem;
+      line-height: 1.46;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: var(--blue);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-bot {
+      align-self: flex-start;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-welcome { white-space: normal; }
+    .badge {
+      display: inline-block;
+      font-size: .68rem;
+      font-weight: 700;
+      padding: .16rem .5rem;
+      border-radius: 999px;
+      margin-bottom: .38rem;
+    }
+    .st-answered { background: #103824; color: #86efac; }
+    .st-not_answerable { background: #4a2e08; color: #fde047; }
+    .st-needs_clarification { background: #132c59; color: #93c5fd; }
+    .st-refused_out_of_scope { background: #4f141c; color: #fca5a5; }
+    .clarify { margin-top: .42rem; color: #58d5ff; font-weight: 600; }
+    .cites { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .48rem; }
+    .cite {
+      font-family: ui-monospace, monospace;
+      font-size: .7rem;
+      background: #0a2242;
+      border: 1px solid #2b629e;
+      border-radius: 5px;
+      padding: .12rem .42rem;
+      color: #b8e4ff;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: .5rem;
+      padding: .7rem;
+      border-top: 1px solid var(--line);
+      background: #040f20;
+    }
+    .chat-input {
+      flex: 1;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid #244e80;
+      border-radius: 9px;
+      padding: .58rem .75rem;
+      font-size: .88rem;
+    }
+    .chat-input::placeholder { color: #7fa2c9; }
+    .chat-input:focus {
+      outline: 2px solid var(--cyan);
+      border-color: transparent;
+    }
+    .chat-send {
+      background: var(--blue);
+      color: #ffffff;
+      border: 1px solid #2c78bd;
+      border-radius: 9px;
+      padding: .58rem .95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chat-send:hover { background: var(--blue-hi); }
+    .chat-send:disabled { opacity: .6; cursor: wait; }
+
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; text-align: left; }
+      .hero-logo-frame { width: 196px; }
+      .cards { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .brand-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="bg-logo" id="bgLogo" aria-hidden="true"></div>
+<div class="bg-scrim" aria-hidden="true"></div>
+
+<div class="color-bar" aria-hidden="true">
+  <span class="cb-1"></span><span class="cb-2"></span><span class="cb-3"></span>
+  <span class="cb-4"></span><span class="cb-5"></span><span class="cb-6"></span>
+  <span class="cb-7"></span>
+</div>
+
+<div class="topbar-wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo-slot" id="navLogo"></div>
+      <div class="brand-divider" aria-hidden="true"></div>
+      <div class="brand-portal">
+        Normativa de Pregrado
+        <span>Temuco · Chile</span>
+      </div>
+    </div>
+  </header>
+</div>
+
+<main>
+  <section class="hero">
+    <div class="hero-content">
+      <span class="eyebrow">Consulta reglamentaria verificada</span>
+      <h1>Asistente de Reglamentos de Pregrado UFRO</h1>
+      <p>
+        Consulta artículos oficiales de admisión, obligaciones financieras y
+        régimen de estudios con cita exacta por documento, sección y fecha de
+        vigencia.
+      </p>
+      <div class="hero-actions">
+        <button class="hero-btn" type="button" id="openHeroChat">
+          Abrir asistente reglamentario
+        </button>
+        <span class="hero-badge">Res. Ex. 3542/2022 · 1525/2022 · 1619/2023</span>
+      </div>
+    </div>
+    <div class="hero-artwork">
+      <div class="hero-logo-frame" id="heroLogo"></div>
+    </div>
+  </section>
+
+  <section class="cards">
+    <article class="card card-admision">
+      <div class="card-tag">UFRO-01 · Res. Ex. 3542/2022</div>
+      <h2>Admisión de Pregrado</h2>
+      <p>
+        Admisión regular, vías especiales (Ascendencia Indígena, Deporte,
+        Arte, PROENTA, IB, Traslado IES) y limitaciones de reingreso.
+      </p>
+      <button class="card-link" type="button"
+              data-date="2026-12-21"
+              data-q="Requisitos de admisión especial por ascendencia indígena CONADI">
+        Consultar en el chat →
+      </button>
+    </article>
+
+    <article class="card card-finanzas">
+      <div class="card-tag">UFRO-02 · Res. Ex. 1525/2022</div>
+      <h2>Obligaciones Financieras</h2>
+      <p>
+        Aranceles, convenios de pago, consecuencias de la mora, retiro
+        temporal, postergación y exenciones por práctica o título.
+      </p>
+      <button class="card-link" type="button"
+              data-date="2026-12-21"
+              data-q="¿Qué porcentaje de exención corresponde por práctica profesional o trabajo de título?">
+        Consultar en el chat →
+      </button>
+    </article>
+
+    <article class="card card-estudios">
+      <div class="card-tag">UFRO-03 · Res. Ex. 1619/2023</div>
+      <h2>Régimen de Estudios</h2>
+      <p>
+        Notas, examen de repetición, asistencia, eliminación, continuidad,
+        idioma inglés, transferencia interna y programas de Minor.
+      </p>
+      <button class="card-link" type="button"
+              data-date="2026-12-21"
+              data-q="¿Con qué nota puedo dar examen de repetición?">
+        Consultar en el chat →
+      </button>
+    </article>
+  </section>
+</main>
+
+<button id="chatFab" class="chat-fab" type="button" aria-label="Abrir chat UFRO">
+    <span class="chat-fab-icon">
+      <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <path d="M18 4C10.27 4 4 9.58 4 16.46c0 3.24 1.39 6.19 3.66 8.4L6.5 31.5l6.62-3.03c1.54.42 3.18.65 4.88.65 7.73 0 14-5.58 14-12.66C32 9.58 25.73 4 18 4Z"
+              fill="#19c1ff" fill-opacity=".22" stroke="#ffffff" stroke-width="2"/>
+        <text x="18" y="21.5" text-anchor="middle" fill="#ffffff"
+              font-size="14" font-weight="800" font-family="system-ui,sans-serif">U</text>
+      </svg>
+    </span>
+</button>
+
+<section id="chatWidget" class="chat-widget" aria-label="Asistente UFRO">
+  <div class="chat-header">
+    <div class="chat-header-left">
+      <div class="chat-avatar" id="chatAvatar"></div>
+      <div>
+        <div class="chat-header-title">Asistente UFRO</div>
+        <div class="chat-header-sub">Consulta por fecha con citas oficiales</div>
+      </div>
+    </div>
+    <div class="chat-header-controls">
+      <input id="fecha" class="date-input" type="date" value="2026-12-21"
+             title="Fecha de consulta">
+      <button id="chatClose" class="chat-close" type="button" title="Cerrar">×</button>
+    </div>
+  </div>
+  <div class="color-bar slim" aria-hidden="true">
+    <span class="cb-1"></span><span class="cb-2"></span><span class="cb-3"></span>
+    <span class="cb-4"></span><span class="cb-5"></span><span class="cb-6"></span>
+    <span class="cb-7"></span>
+  </div>
+
+  <div id="chatMessages" class="chat-messages">
+    <div class="msg msg-bot msg-welcome">¡Hola! Puedo ayudarte a consultar los reglamentos de admisión, obligaciones financieras y régimen de estudios UFRO con cita exacta.</div>
+  </div>
+
+  <form id="chatForm" class="chat-form">
+    <input id="chatInput" class="chat-input" type="text"
+           placeholder="Escribe tu consulta reglamentaria..." autocomplete="off" required>
+    <button id="chatSend" class="chat-send" type="submit">Enviar</button>
+  </form>
+</section>
+
+<script>
+  const bgLogo = document.getElementById("bgLogo");
+  const navLogo = document.getElementById("navLogo");
+  const heroLogo = document.getElementById("heroLogo");
+  const chatAvatar = document.getElementById("chatAvatar");
+  const fab = document.getElementById("chatFab");
+  const widget = document.getElementById("chatWidget");
+  const closeBtn = document.getElementById("chatClose");
+  const heroBtn = document.getElementById("openHeroChat");
+  const messages = document.getElementById("chatMessages");
+  const form = document.getElementById("chatForm");
+  const input = document.getElementById("chatInput");
+  const fecha = document.getElementById("fecha");
+  const sendBtn = document.getElementById("chatSend");
+
+  function createCrestSvg(size) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 120 120");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    const shield = document.createElementNS(ns, "path");
+    shield.setAttribute(
+            "d",
+            "M60 10 L102 25 V58 C102 85 83 102 60 110 C37 102 18 85 18 58 V25 Z"
+    );
+    shield.setAttribute("fill", "#003277");
+    shield.setAttribute("stroke", "#19c1ff");
+    shield.setAttribute("stroke-width", "5");
+    const text = document.createElementNS(ns, "text");
+    text.setAttribute("x", "60");
+    text.setAttribute("y", "68");
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("fill", "#ffffff");
+    text.setAttribute("font-size", "26");
+    text.setAttribute("font-weight", "800");
+    text.textContent = "UFRO";
+    svg.append(shield, text);
+    return svg;
+  }
+
+  function renderFallbackLogos() {
+    navLogo.replaceChildren(createCrestSvg(40));
+    heroLogo.replaceChildren(createCrestSvg(156));
+    chatAvatar.replaceChildren(createCrestSvg(26));
+  }
+
+  function makeImg(src, alt, className) {
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = alt;
+    if (className) img.className = className;
+    return img;
+  }
+
+  function applyLogos(health) {
+    const horiz = health.logo_horizontal_url;
+    const square = health.logo_square_url || health.logo_url;
+
+    if (horiz) {
+      navLogo.replaceChildren(
+              makeImg(horiz, "Universidad de La Frontera", "brand-logo-img logo-knockout")
+      );
+    } else if (square) {
+      navLogo.replaceChildren(
+              makeImg(square, "Universidad de La Frontera", "brand-logo-img logo-square-nav")
+      );
+    }
+    if (square) {
+      heroLogo.replaceChildren(makeImg(square, "Identidad Universidad de La Frontera", ""));
+      chatAvatar.replaceChildren(makeImg(square, "UFRO", ""));
+      bgLogo.style.backgroundImage = `url("${square}")`;
+      bgLogo.classList.add("ready");
+    }
+  }
+
+  renderFallbackLogos();
+
+  fetch("/health").then(r => r.json()).then(d => {
+    if (d.ok) {
+      if (d.default_fecha_consulta) fecha.value = d.default_fecha_consulta;
+      applyLogos(d);
+    }
+  }).catch(err => { console.error("Error al consultar /health:", err); });
+
+  function openChat() {
+    widget.classList.add("open");
+    input.focus();
+  }
+  function closeChat() { widget.classList.remove("open"); }
+  function toggleChat() {
+    if (widget.classList.contains("open")) closeChat();
+    else openChat();
+  }
+
+  fab.addEventListener("click", toggleChat);
+  closeBtn.addEventListener("click", closeChat);
+  heroBtn.addEventListener("click", openChat);
+
+  function scrollBottom() { messages.scrollTop = messages.scrollHeight; }
+
+  function addUserBubble(text) {
+    const div = document.createElement("div");
+    div.className = "msg msg-user";
+    div.textContent = text;
+    messages.appendChild(div);
+    scrollBottom();
+  }
+
+  function addBotBubble(data, isError = false) {
+    const div = document.createElement("div");
+    div.className = "msg msg-bot";
+
+    const badge = document.createElement("span");
+    const status = isError ? (data.error_code || "error") : data.status;
+    badge.className = isError ? "badge st-refused_out_of_scope" : `badge st-${status}`;
+    badge.textContent = status;
+    div.appendChild(badge);
+
+    const body = document.createElement("div");
+    body.textContent = isError ? (data.message || "Error inesperado.") : data.answer;
+    div.appendChild(body);
+
+    if (!isError && data.clarifying_question) {
+      const clar = document.createElement("div");
+      clar.className = "clarify";
+      clar.textContent = data.clarifying_question;
+      div.appendChild(clar);
+    }
+    if (!isError && Array.isArray(data.citations) && data.citations.length) {
+      const cites = document.createElement("div");
+      cites.className = "cites";
+      data.citations.forEach(c => {
+        const chip = document.createElement("span");
+        chip.className = "cite";
+        chip.textContent = `${c.doc_id} ${c.section} (${c.fragment_sha256.slice(0, 8)})`;
+        cites.appendChild(chip);
+      });
+      div.appendChild(cites);
+    }
+    messages.appendChild(div);
+    scrollBottom();
+  }
+
+  async function sendQuery(q, queryDate) {
+    const text = q.trim();
+    if (!text) return;
+    openChat();
+    if (queryDate) fecha.value = queryDate;
+    addUserBubble(text);
+    sendBtn.disabled = true;
+
+    const loading = document.createElement("div");
+    loading.className = "msg msg-bot";
+    loading.textContent = "Consultando reglamentos...";
+    messages.appendChild(loading);
+    scrollBottom();
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          fecha_consulta: fecha.value || null,
+        }),
+      });
+      const data = await res.json();
+      loading.remove();
+      addBotBubble(data, !res.ok);
+    } catch (err) {
+      loading.remove();
+      addBotBubble({ error_code: "network_error", message: String(err) }, true);
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value;
+    input.value = "";
+    sendQuery(text, fecha.value);
+  });
+
+  document.querySelectorAll("[data-q]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      sendQuery(btn.dataset.q, btn.dataset.date);
+    });
+  });
+</script>
+</body>
+</html>
