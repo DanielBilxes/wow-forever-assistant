@@ -69,11 +69,11 @@ def test_load_graph_exposes_immutable_tool_statuses() -> None:
     assert len(graph.tool_statuses) == 10
     assert graph.tool_statuses["build_index"] == "implemented"
     assert graph.tool_statuses["retrieve"] == "implemented"
-    assert graph.tool_statuses["fs_work"] == "planned"
-    assert graph.tool_statuses["run_tests"] == "planned"
-    assert graph.tool_statuses["secret_scan"] == "planned"
-    assert graph.tool_statuses["pii_scan"] == "planned"
-    assert graph.tool_statuses["e2e_browser"] == "planned"
+    assert graph.tool_statuses["fs_work"] == "implemented"
+    assert graph.tool_statuses["run_tests"] == "implemented"
+    assert graph.tool_statuses["secret_scan"] == "implemented"
+    assert graph.tool_statuses["pii_scan"] == "implemented"
+    assert graph.tool_statuses["e2e_browser"] == "implemented"
 
     with pytest.raises(TypeError):
         cast(Any, graph.tool_statuses)["build_index"] = "planned"
