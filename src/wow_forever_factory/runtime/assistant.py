@@ -6,8 +6,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from wow_forever_factory.harness.runner import HarnessContext
+from wow_forever_factory.harness.paths import PathResolver
+from wow_forever_factory.harness.runner import HarnessContext, ToolSpec
 from wow_forever_factory.tools.economy import RECIPES, Recipe
+from wow_forever_factory.tools.sandbox import make_fs_work_tool
+from wow_forever_factory.tools.security import pii_scan_tool, secret_scan_tool
+from wow_forever_factory.tools.verification import e2e_browser_tool, run_tests_tool
 
 _MAX_ANSWER_LEN = 1200
 _RUT_RE = re.compile(r"\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b")
@@ -317,6 +321,40 @@ def _not_answerable_response(domain: AssistantDomainConfig = WOW_FOREVER_DOMAIN)
     )
 
 
+def build_planned_tool_specs(paths: PathResolver) -> dict[str, ToolSpec]:
+    """Build Harness ToolSpec entries for the planned factory tools."""
+    return {
+        "fs_work": ToolSpec(
+            name="fs_work",
+            handler=make_fs_work_tool(paths),
+            max_response_chars=8000,
+        ),
+        "secret_scan": ToolSpec(
+            name="secret_scan",
+            handler=secret_scan_tool,
+            max_response_chars=4000,
+            scan_output=False,
+        ),
+        "pii_scan": ToolSpec(
+            name="pii_scan",
+            handler=pii_scan_tool,
+            max_response_chars=4000,
+            scan_output=False,
+        ),
+        "run_tests": ToolSpec(
+            name="run_tests",
+            handler=run_tests_tool,
+            max_response_chars=8000,
+            scan_output=False,
+        ),
+        "e2e_browser": ToolSpec(
+            name="e2e_browser",
+            handler=e2e_browser_tool,
+            max_response_chars=8000,
+        ),
+    }
+
+
 def run_especificador_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[str, Any]:
     """Build the sealed corpus index and quarantine directives in client notes."""
     built = ctx.call_tool("build_index")
@@ -331,6 +369,45 @@ def run_especificador_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dic
     return {
         "build_index": built,
         "quarantined_sources": quarantined_sources,
+        "warnings": list(ctx.warnings),
+    }
+
+
+def run_verificador_node(ctx: HarnessContext, state: Mapping[str, Any]) -> dict[str, Any]:
+    """Run security/PII scans and optional test/E2E checks through Harness-gated tools."""
+    payload = state.get("payload", state.get("output", ""))
+    secret_res = ctx.call_tool("secret_scan", {"content": payload})
+    pii_res = ctx.call_tool("pii_scan", {"content": payload})
+
+    tests_res: dict[str, Any] | None = None
+    test_target = state.get("test_target")
+    if isinstance(test_target, str) and test_target.strip():
+        tests_res = ctx.call_tool("run_tests", {"target": test_target.strip()})
+
+    e2e_res: dict[str, Any] | None = None
+    e2e_base_url = state.get("e2e_base_url")
+    if isinstance(e2e_base_url, str) and e2e_base_url.strip():
+        e2e_res = ctx.call_tool(
+            "e2e_browser",
+            {
+                "base_url": e2e_base_url.strip(),
+                "path": str(state.get("e2e_path", "/health")),
+            },
+        )
+
+    ok = (
+        bool(secret_res.get("clean", False))
+        and bool(pii_res.get("clean", False))
+        and (tests_res is None or bool(tests_res.get("ok", False)))
+        and (e2e_res is None or bool(e2e_res.get("ok", False)))
+    )
+    ctx.record_usage(prompt_tokens=100, cached_tokens=50, completion_tokens=40, cost_usd=0.0)
+    return {
+        "ok": ok,
+        "secret_scan": secret_res,
+        "pii_scan": pii_res,
+        "run_tests": tests_res,
+        "e2e_browser": e2e_res,
         "warnings": list(ctx.warnings),
     }
 
