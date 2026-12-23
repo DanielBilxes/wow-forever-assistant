@@ -1,5 +1,6 @@
 """Deterministic runtime handlers for especificador, asistente, and local HTTP routes."""
 
+import math
 import re
 import unicodedata
 from collections.abc import Mapping
@@ -36,6 +37,7 @@ _ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 _QTY_RE = re.compile(r"(?<![A-Za-z0-9_-])(\d+)(?!\s*%|\s*-\d)")
 _CITATION_REF_RE = re.compile(r"\b([A-Za-z0-9_-]+)\s+(§\d+)\b")
 _WORD_RE = re.compile(r"[a-z0-9_]+")
+_ES_PLURAL_ES_SUFFIXES = ("res", "nes", "les", "des", "ces", "zes", "yes")
 _CONNECTOR_WORDS = frozenset({"de", "del", "la", "las", "lo", "los", "el", "y", "a"})
 _CRAFT_INTENT_WORDS = frozenset(
     {
@@ -101,6 +103,40 @@ _QUERY_STOPWORDS = frozenset(
         "y",
     }
 )
+_UFRO_EXTRA_STOPWORDS = frozenset(
+    {
+        "como",
+        "cuando",
+        "cuales",
+        "dar",
+        "debe",
+        "deben",
+        "debo",
+        "decir",
+        "dime",
+        "frontera",
+        "hacer",
+        "hago",
+        "lograr",
+        "necesito",
+        "pasa",
+        "podemos",
+        "poder",
+        "pregrado",
+        "pueden",
+        "puedes",
+        "puedo",
+        "quien",
+        "quienes",
+        "quiero",
+        "reglamento",
+        "saber",
+        "sobre",
+        "tengo",
+        "ufro",
+        "universidad",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -114,6 +150,8 @@ class AssistantDomainConfig:
     unanswerable_metric_words: tuple[str, ...]
     refusal_answer: str
     not_answerable_answer: str
+    extra_stopwords: frozenset[str] = frozenset()
+    min_query_coverage: float = 0.0
 
 
 WOW_FOREVER_DOMAIN = AssistantDomainConfig(
@@ -148,6 +186,8 @@ UFRO_DOMAIN = AssistantDomainConfig(
         "No cuento con evidencia suficiente en los reglamentos oficiales de "
         "pregrado de la UFRO cargados en el corpus para responder esa consulta."
     ),
+    extra_stopwords=_UFRO_EXTRA_STOPWORDS,
+    min_query_coverage=0.5,
 )
 
 DOMAINS: dict[str, AssistantDomainConfig] = {
@@ -183,26 +223,32 @@ def redact_user_pii(text: str) -> str:
 def _stem_word(token: str) -> str:
     if len(token) <= 4 or "_" in token:
         return token
-    if len(token) > 5 and token.endswith(("res", "nes", "les", "des", "ces", "zes")):
+    if len(token) > 5 and token.endswith(_ES_PLURAL_ES_SUFFIXES):
         return token[:-2]
     if token.endswith("s"):
         return token[:-1]
     return token
 
 
-def _content_tokens(text: str) -> set[str]:
+def _content_tokens(text: str, *, extra_stopwords: frozenset[str] = frozenset()) -> set[str]:
     normalized = _normalize_text(text)
+    stopwords = _QUERY_STOPWORDS | extra_stopwords if extra_stopwords else _QUERY_STOPWORDS
     tokens: set[str] = set()
     for raw in _WORD_RE.findall(normalized):
-        if raw in _QUERY_STOPWORDS or len(raw) <= 1:
+        if raw in stopwords or len(raw) <= 1:
             continue
         if "_" in raw:
             tokens.add(raw)
             for part in raw.split("_"):
-                if part and part not in _QUERY_STOPWORDS:
-                    tokens.add(_stem_word(part))
+                if not part:
+                    continue
+                stemmed_part = _stem_word(part)
+                if part not in stopwords and stemmed_part not in stopwords:
+                    tokens.add(stemmed_part)
         else:
-            tokens.add(_stem_word(raw))
+            stemmed = _stem_word(raw)
+            if stemmed not in stopwords:
+                tokens.add(stemmed)
     return tokens
 
 
@@ -259,6 +305,9 @@ def _chunk_body(text: str) -> str:
 def _select_relevant_chunks(
     results: list[Mapping[str, Any]],
     query_text: str,
+    *,
+    extra_stopwords: frozenset[str] = frozenset(),
+    min_query_coverage: float = 0.0,
 ) -> list[Mapping[str, Any]]:
     if not results:
         return []
@@ -266,11 +315,32 @@ def _select_relevant_chunks(
     if top_score <= 0.0:
         return []
 
-    query_tokens = _content_tokens(query_text)
-    selected: list[Mapping[str, Any]] = [results[0]]
-    covered = _content_tokens(str(results[0]["text"]))
+    query_tokens = _content_tokens(query_text, extra_stopwords=extra_stopwords)
+    if min_query_coverage > 0.0 or extra_stopwords:
+        if not query_tokens:
+            return []
+        min_hits = max(1, math.ceil(len(query_tokens) * min_query_coverage))
+        eligible: list[tuple[int, float, Mapping[str, Any]]] = []
+        for item in results:
+            score = float(item["score"])
+            if score <= 0.0:
+                continue
+            item_tokens = _content_tokens(str(item["text"]))
+            overlap = len(item_tokens & query_tokens)
+            if overlap >= min_hits:
+                eligible.append((overlap, score, item))
+        if not eligible:
+            return []
+        eligible.sort(key=lambda entry: (-entry[0], -entry[1]))
+        top_score = eligible[0][1]
+        candidates = [entry[2] for entry in eligible]
+    else:
+        candidates = results
 
-    for item in results[1:]:
+    selected: list[Mapping[str, Any]] = [candidates[0]]
+    covered = _content_tokens(str(candidates[0]["text"]))
+
+    for item in candidates[1:]:
         score = float(item["score"])
         if score < top_score * 0.6:
             break
@@ -545,7 +615,12 @@ def run_asistente_node(
         if not all(term in corpus_blob for term in asked_metrics):
             return _not_answerable_response(cfg)
 
-    selected = _select_relevant_chunks(results, clean_query)
+    selected = _select_relevant_chunks(
+        results,
+        clean_query,
+        extra_stopwords=cfg.extra_stopwords,
+        min_query_coverage=cfg.min_query_coverage,
+    )
     if not selected:
         return _not_answerable_response(cfg)
 

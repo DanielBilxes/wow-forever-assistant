@@ -28,6 +28,7 @@ from wow_forever_factory.harness import (
 from wow_forever_factory.runtime.assistant import (
     UFRO_DOMAIN,
     redact_user_pii,
+    run_asistente_node,
     run_especificador_node,
 )
 from wow_forever_factory.tools.rag import make_build_index_tool
@@ -419,3 +420,64 @@ def test_schema_value_error_returns_500_not_invalid_date(
     )
     assert status == 500
     assert json.loads(raw)["error_code"] == "internal_error"
+
+
+def test_ufro_rejects_generic_boilerplate_only_matches(tmp_path: Path) -> None:
+    project_root = tmp_path / "project"
+    factory_root = tmp_path / "FACTORY"
+    (project_root / "WORK").mkdir(parents=True)
+    factory_root.mkdir(parents=True)
+
+    fake_results = [
+        {
+            "chunk_id": "UFRO-01§1",
+            "doc_id": "UFRO-01",
+            "section": "§1",
+            "citation": "UFRO-01 §1",
+            "heading": "Disposiciones",
+            "text": (
+                "Disposiciones\n"
+                "Reglamento de Admisión de Pregrado. Vistos: Ley N°21.094 "
+                "(Universidades del Estado)."
+            ),
+            "fragment_sha256": "0" * 64,
+            "score": 2.5,
+        },
+        {
+            "chunk_id": "UFRO-03§20",
+            "doc_id": "UFRO-03",
+            "section": "§20",
+            "citation": "UFRO-03 §20",
+            "heading": "Notificaciones",
+            "text": "Notificaciones\nLas calificaciones se publicarán en intranet.",
+            "fragment_sha256": "1" * 64,
+            "score": 1.9,
+        },
+    ]
+
+    harness = Harness(
+        paths=PathResolver(project_root=project_root, factory_root=factory_root),
+        budget=BudgetManager(BudgetLimits(turns=4, tool_calls=8, wall_clock_s=30.0, cost_usd=0.05)),
+        trace=TraceWriter(tmp_path / "ufro_cov.jsonl", run_id="TEST-COV"),
+        tools={
+            "retrieve": ToolSpec(
+                name="retrieve",
+                handler=lambda _args: {"ok": True, "results": fake_results},
+            )
+        },
+    )
+    node = NodeSpec(
+        name="asistente_ufro",
+        phase="serve",
+        handler=lambda ctx, state: run_asistente_node(ctx, state, domain=UFRO_DOMAIN),
+        allowed_tools=("retrieve",),
+    )
+
+    for question in (
+        "¿Cómo puedo lograr que me expulsen de la Universidad?",
+        "¿Cómo puedo recuperar mi clave de intranet?",
+    ):
+        res = harness.run(node, {"question": question})
+        assert res.ok is True
+        assert res.output["status"] == "not_answerable"
+        assert res.output["citations"] == []
